@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مصاريفي | متتبع المصروفات والدخل</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <!-- تحميل خط Cairo من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen antialiased selection:bg-slate-200">
+
+    <!-- الحاوية الرئيسية -->
+    <div class="max-w-lg mx-auto px-3.5 sm:px-4 py-4 sm:py-6 flex flex-col min-h-screen">
+
+        <!-- ==================== 1. صفحة الهبوط الرئيسية ==================== -->
+        <div id="landingView" class="flex-1 flex flex-col">
+            <!-- ترويسة التطبيق -->
+            <header class="mb-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">مصاريفي</h1>
+                            <button id="installAppBtn" type="button" class="hidden shrink-0 inline-flex items-center text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-xl transition-colors">ثبّت التطبيق</button>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500">إدارة بسيطة وسريعة للمصروفات والدخل الشخصي</p>
+                    </div>
+                    <!-- زر مسح السجل -->
+                    <button id="clearAllBtn" type="button" class="hidden text-xs font-semibold text-slate-400 hover:text-rose-600 transition-colors px-3 py-2 rounded-xl hover:bg-rose-50 flex items-center gap-1.5" title="مسح جميع العمليات">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        <span>مسح السجل</span>
+                    </button>
+                </div>
+                <div id="iosInstallHint" class="hidden mt-3 flex items-start gap-2 bg-slate-100 text-slate-600 text-xs leading-relaxed rounded-xl px-3 py-2">
+                    <p class="flex-1">للتثبيت: دوس على زرار المشاركة وبعدين «إضافة إلى الشاشة الرئيسية»</p>
+                    <button id="iosInstallHintDismiss" type="button" class="shrink-0 text-slate-400 hover:text-slate-700 font-bold px-1" aria-label="إخفاء">إخفاء</button>
+                </div>
+            </header>
+
+            <!-- قسم الملخص المالي -->
+            <section class="mb-4" aria-label="الملخص المالي">
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- إجمالي المصروفات -->
+                    <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-100">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            <p class="text-xs sm:text-sm font-semibold text-slate-500">إجمالي المصروفات</p>
+                        </div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span id="totalExpense" class="text-lg sm:text-xl font-bold text-rose-600" dir="ltr">0</span>
+                            <span class="text-xs font-semibold text-rose-600/80">ج.م</span>
+                        </div>
+                    </div>
+
+                    <!-- إجمالي الإيرادات -->
+                    <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-100">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            <p class="text-xs sm:text-sm font-semibold text-slate-500">إجمالي الإيرادات</p>
+                        </div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span id="totalIncome" class="text-lg sm:text-xl font-bold text-emerald-600" dir="ltr">0</span>
+                            <span class="text-xs font-semibold text-emerald-600/80">ج.م</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- أزرار صفحة الهبوط الرئيسية (مصروف في الأعلى وتحته إيراد) -->
+            <section class="flex flex-col gap-3 mb-5" aria-label="إضافة عملية جديدة">
+                <!-- زر إضافة مصروف -->
+                <button id="startExpenseBtn" type="button" class="group w-full bg-rose-500 hover:bg-rose-600 active:scale-[0.98] text-white p-4 rounded-2xl shadow-lg shadow-rose-500/20 transition-all flex items-center justify-between">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                            </svg>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-base sm:text-lg font-extrabold">إضافة مصروف</span>
+                            <span class="block text-xs text-rose-100 font-medium">سجّل مبلغ المصروف وجهة الإنفاق وطريقة الدفع</span>
+                        </div>
+                    </div>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white/80 group-hover:-translate-x-1 transition-transform shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+
+                <!-- زر إضافة إيراد (تحت زر المصروف) -->
+                <button id="startIncomeBtn" type="button" class="group w-full bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white p-4 rounded-2xl shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-between">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                            </svg>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-base sm:text-lg font-extrabold">إضافة إيراد</span>
+                            <span class="block text-xs text-emerald-100 font-medium">سجّل مبلغ الإيراد ومصدره وطريقة الاستلام</span>
+                        </div>
+                    </div>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white/80 group-hover:-translate-x-1 transition-transform shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+            </section>
+
+            <!-- قسم سجل العمليات -->
+            <section class="flex-1 flex flex-col" aria-label="سجل العمليات">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <h2 class="text-lg font-bold text-slate-900">سجل العمليات</h2>
+
+                    <!-- أزرار التصفية -->
+                    <div class="inline-flex bg-slate-200/70 p-1 rounded-xl self-start sm:self-auto" role="tablist">
+                        <button type="button" data-filter="all" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-slate-900 shadow-sm">
+                            الكل
+                        </button>
+                        <button type="button" data-filter="expense" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+                            المصروفات
+                        </button>
+                        <button type="button" data-filter="income" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+                            الإيرادات
+                        </button>
+                    </div>
+                </div>
+
+                <!-- قائمة العمليات -->
+                <div id="transactionsList" class="space-y-2.5 flex-1">
+                    <!-- يتم ملء العناصر عبر JavaScript -->
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== 2. شاشة الخطوات المتتابعة (Wizard) ==================== -->
+        <div id="wizardView" class="hidden flex flex-col">
+            <!-- الشريط العلوي للخطوات -->
+            <div class="flex items-center justify-between mb-3">
+                <button id="wizardBackBtn" type="button" class="flex items-center gap-1 text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-xl transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                    <span>رجوع</span>
+                </button>
+
+                <!-- مؤشر الخطوات -->
+                <div class="flex items-center gap-2" aria-label="تقدم الخطوات">
+                    <span id="stepDot1" class="h-2 rounded-full transition-all duration-300 w-8 bg-rose-500"></span>
+                    <span id="stepDot2" class="h-2 rounded-full transition-all duration-300 w-2 bg-slate-200"></span>
+                    <span id="stepDot3" class="h-2 rounded-full transition-all duration-300 w-2 bg-slate-200"></span>
+                </div>
+
+                <button id="wizardCloseBtn" type="button" class="text-slate-400 hover:text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 p-1.5 rounded-xl transition-all" aria-label="إلغاء والعودة للرئيسية" title="إلغاء">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- شارة نوع العملية والملخص السريع -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
+                <span id="wizardTypeBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700">
+                    إضافة مصروف جديد
+                </span>
+                <span id="wizardSummaryChip" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-200/80 text-slate-700">
+                </span>
+            </div>
+
+            <!-- بطاقة الخطوة النشطة (بحجم متناسق بدون فراغات زائدة على الموبايل) -->
+            <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-100">
+
+                <!-- الخطوة 1: إدخال المبلغ -->
+                <div id="step1Panel" class="flex flex-col gap-4">
+                    <div>
+                        <p class="text-[11px] font-bold text-slate-400 text-center mb-0.5">الخطوة 1 من 3</p>
+                        <h2 id="step1Heading" class="text-xl sm:text-2xl font-extrabold text-slate-900 text-center mb-3.5">أدخل مبلغ المصروف</h2>
+
+                        <div class="relative max-w-xs mx-auto">
+                            <input
+                                type="number"
+                                id="wizardAmountInput"
+                                step="any"
+                                min="0.01"
+                                inputmode="decimal"
+                                placeholder="0"
+                                class="w-full text-center text-3xl sm:text-4xl font-black text-slate-900 bg-slate-50 border-2 border-slate-200 focus:border-slate-900 focus:bg-white rounded-2xl py-3.5 px-4 outline-none transition-all"
+                                dir="ltr"
+                            >
+                            <span class="block text-center text-xs font-bold text-slate-400 mt-1.5">جنيه مصري (ج.م)</span>
+                        </div>
+
+                        <p id="step1Error" class="hidden text-center text-xs font-bold text-rose-600 bg-rose-50 px-3 py-2 rounded-xl mt-3"></p>
+                    </div>
+
+                    <!-- زر السهم للانتقال للخطوة 2 -->
+                    <div class="pt-1">
+                        <button id="step1NextBtn" type="button" class="w-full py-3.5 px-5 rounded-2xl font-extrabold text-white text-base shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 bg-rose-500 hover:bg-rose-600">
+                            <span>التالي</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- الخطوة 2: جهة الإنفاق / مصدر الإيراد (كتابة أو تسجيل صوتي) -->
+                <div id="step2Panel" class="hidden flex flex-col gap-3.5">
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-400 text-center mb-0.5">الخطوة 2 من 3</p>
+                            <h2 id="step2Heading" class="text-xl sm:text-2xl font-extrabold text-slate-900 text-center">جهة الإنفاق</h2>
+                        </div>
+
+                        <!-- حقل الكتابة وبجواره زر الميكروفون مباشرةً -->
+                        <div>
+                            <label id="step2InputLabel" for="wizardTitleInput" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">اكتب جهة الإنفاق أو سجّل صوتياً</label>
+                            <div class="flex items-center gap-2">
+                                <input
+                                    type="text"
+                                    id="wizardTitleInput"
+                                    maxlength="80"
+                                    placeholder="مثال: طعام، مواصلات، فواتير..."
+                                    class="flex-1 min-w-0 px-3.5 py-3 rounded-2xl border-2 border-slate-200 focus:border-slate-900 outline-none text-sm sm:text-base font-semibold text-slate-900 bg-slate-50 focus:bg-white transition-all"
+                                >
+                                <button
+                                    id="micRecordBtn"
+                                    type="button"
+                                    class="w-12 h-12 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center shadow-md transition-all active:scale-95 shrink-0"
+                                    aria-label="بدء أو إيقاف التسجيل الصوتي"
+                                    title="تسجيل صوتي"
+                                >
+                                    <!-- أيقونة الميكروفون -->
+                                    <svg id="micIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                                    </svg>
+                                    <!-- أيقونة الإيقاف -->
+                                    <svg id="stopIcon" xmlns="http://www.w3.org/2000/svg" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                        <rect x="6" y="6" width="12" height="12" rx="2.5" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <!-- شريط حالة التسجيل الصوتي (يظهر أثناء أو بعد التسجيل فقط) -->
+                            <div id="micStatusRow" class="hidden flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 mt-2">
+                                <p id="micStatusText" class="text-xs font-bold text-slate-600">اضغط على الميكروفون للتسجيل الصوتي</p>
+                                <p id="recordingTimer" class="hidden text-xs font-extrabold text-rose-600" dir="ltr">00:00</p>
+                            </div>
+
+                            <!-- معاينة الملف الصوتي بعد التسجيل -->
+                            <div id="audioPreviewBox" class="hidden mt-2 bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2">
+                                <audio id="audioPreviewPlayer" controls class="w-full h-9"></audio>
+                                <button id="deleteAudioBtn" type="button" class="self-center text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1 rounded-xl transition-colors">
+                                    حذف التسجيل وإعادة المحاولة
+                                </button>
+                            </div>
+
+                            <!-- رسالة خطأ الميكروفون -->
+                            <p id="micErrorText" class="hidden text-xs font-bold text-rose-600 bg-rose-50 px-3 py-2 rounded-xl mt-2"></p>
+                        </div>
+
+                        <p id="step2Error" class="hidden text-center text-xs font-bold text-rose-600 bg-rose-50 px-3 py-2 rounded-xl"></p>
+                    </div>
+
+                    <!-- أزرار السابق والتالي -->
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button id="step2PrevBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 text-base transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                            </svg>
+                            <span>السابق</span>
+                        </button>
+                        <button id="step2NextBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-white text-base shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 bg-rose-500 hover:bg-rose-600">
+                            <span>التالي</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- الخطوة 3: طريقة الدفع / الإيراد + التاريخ + حفظ أو إلغاء -->
+                <div id="step3Panel" class="hidden flex flex-col gap-4">
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-400 text-center mb-0.5">الخطوة 3 من 3</p>
+                            <h2 id="step3Heading" class="text-xl sm:text-2xl font-extrabold text-slate-900 text-center">اختر طريقة الدفع</h2>
+                        </div>
+
+                        <!-- خيارات طرق الدفع أو الإيراد -->
+                        <div id="wizardMethodOptions" class="grid grid-cols-2 gap-2.5">
+                            <!-- يتم توليد الأزرار عبر JavaScript -->
+                        </div>
+
+                        <!-- حقل التاريخ مع زر اليوم -->
+                        <div>
+                            <label for="wizardDateInput" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">التاريخ</label>
+                            <div class="flex items-center gap-2">
+                                <input
+                                    type="date"
+                                    id="wizardDateInput"
+                                    required
+                                    class="flex-1 px-3.5 py-3 rounded-2xl border-2 border-slate-200 focus:border-slate-900 outline-none text-sm sm:text-base font-semibold text-slate-900 bg-slate-50 focus:bg-white transition-all"
+                                >
+                                <button
+                                    type="button"
+                                    id="wizardTodayBtn"
+                                    class="px-4 py-3 rounded-2xl font-bold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition-all shrink-0"
+                                >
+                                    اليوم
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- أزرار حفظ العملية أو الإلغاء -->
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button id="wizardSaveBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-white text-base shadow-md transition-all active:scale-[0.98] bg-rose-500 hover:bg-rose-600">
+                            حفظ المصروف
+                        </button>
+                        <button id="wizardCancelBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all active:scale-[0.98]">
+                            إلغاء
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- نافذة تأكيد مسح السجل -->
+    <div id="confirmClearModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs" role="dialog" aria-modal="true">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900 mb-2">مسح سجل العمليات؟</h3>
+            <p class="text-sm text-slate-500 mb-6">سيتم حذف جميع الإيرادات والمصروفات المسجلة نهائياً ولا يمكن التراجع عن ذلك.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="confirmClearBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-white bg-rose-500 hover:bg-rose-600 transition-all">
+                    نعم، مسح الكل
+                </button>
+                <button id="cancelClearBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار منبثق بسيط (Toast) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl shadow-xl transition-all whitespace-nowrap">
+        تم الحفظ بنجاح
+    </div>
+
+    <script>
+        /**
+         * تطبيق إدارة المصروفات والدخل الشخصي (نموذج الخطوات المتتابعة + التسجيل الصوتي)
+         * يحفظ البيانات تلقائياً في localStorage
+         */
+        (function () {
+            const STORAGE_KEY = 'masarefy-preview:personal_finance_tracker_v1';
+            const MAX_RECORDING_SECONDS = 60;
+
+            // خيارات طرق الدفع والإيراد
+            const METHOD_OPTIONS = {
+                expense: ['كاش', 'فيزا', 'كريديت', 'انستاباى صادر'],
+                income: ['كاش', 'إضافة إلى رصيد بنكي', 'انستاباى وارد']
+            };
+
+            // حالة التطبيق العامة
+            let transactions = [];
+            let currentFilter = 'all';
+            let toastTimer = null;
+
+            // حالة مسار الخطوات (Wizard)
+            let wizardState = {
+                type: 'expense', // 'expense' | 'income'
+                step: 1,         // 1 | 2 | 3
+                amount: null,
+                title: '',
+                audioData: null, // Base64 Data URL للتسجيل الصوتي
+                audioDuration: 0,
+                method: '',
+                date: ''
+            };
+
+            // متغيرات التسجيل الصوتي
+            let mediaRecorder = null;
+            let mediaStream = null;
+            let audioChunks = [];
+            let isRecording = false;
+            let recordingSeconds = 0;
+            let recordingInterval = null;
+
+            // متغيرات تشغيل الصوت داخل السجل
+            let activeAudioEl = null;
+            let activeAudioTxId = null;
+
+            // عناصر صفحة الهبوط
+            const landingView = document.getElementById('landingView');
+            const totalIncomeEl = document.getElementById('totalIncome');
+            const totalExpenseEl = document.getElementById('totalExpense');
+            const transactionsListEl = document.getElementById('transactionsList');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+            const startExpenseBtn = document.getElementById('startExpenseBtn');
+            const startIncomeBtn = document.getElementById('startIncomeBtn');
+            const filterBtns = document.querySelectorAll('.filter-btn');
+
+            // عناصر شاشة الخطوات
+            const wizardView = document.getElementById('wizardView');
+            const wizardBackBtn = document.getElementById('wizardBackBtn');
+            const wizardCloseBtn = document.getElementById('wizardCloseBtn');
+            const wizardTypeBadge = document.getElementById('wizardTypeBadge');
+            const wizardSummaryChip = document.getElementById('wizardSummaryChip');
+            const stepDots = [
+                document.getElementById('stepDot1'),
+                document.getElementById('stepDot2'),
+                document.getElementById('stepDot3')
+            ];
+
+            // عناصر الخطوة 1
+            const step1Panel = document.getElementById('step1Panel');
+            const step1Heading = document.getElementById('step1Heading');
+            const wizardAmountInput = document.getElementById('wizardAmountInput');
+            const step1Error = document.getElementById('step1Error');
+            const step1NextBtn = document.getElementById('step1NextBtn');
+
+            // عناصر الخطوة 2
+            const step2Panel = document.getElementById('step2Panel');
+            const step2Heading = document.getElementById('step2Heading');
+            const step2InputLabel = document.getElementById('step2InputLabel');
+            const wizardTitleInput = document.getElementById('wizardTitleInput');
+            const micRecordBtn = document.getElementById('micRecordBtn');
+            const micIcon = document.getElementById('micIcon');
+            const stopIcon = document.getElementById('stopIcon');
+            const micStatusRow = document.getElementById('micStatusRow');
+            const micStatusText = document.getElementById('micStatusText');
+            const recordingTimerEl = document.getElementById('recordingTimer');
+            const audioPreviewBox = document.getElementById('audioPreviewBox');
+            const audioPreviewPlayer = document.getElementById('audioPreviewPlayer');
+            const deleteAudioBtn = document.getElementById('deleteAudioBtn');
+            const micErrorText = document.getElementById('micErrorText');
+            const step2Error = document.getElementById('step2Error');
+            const step2PrevBtn = document.getElementById('step2PrevBtn');
+            const step2NextBtn = document.getElementById('step2NextBtn');
+
+            // عناصر الخطوة 3
+            const step3Panel = document.getElementById('step3Panel');
+            const step3Heading = document.getElementById('step3Heading');
+            const wizardMethodOptions = document.getElementById('wizardMethodOptions');
+            const wizardDateInput = document.getElementById('wizardDateInput');
+            const wizardTodayBtn = document.getElementById('wizardTodayBtn');
+            const wizardSaveBtn = document.getElementById('wizardSaveBtn');
+            const wizardCancelBtn = document.getElementById('wizardCancelBtn');
+
+            // نافذة تأكيد المسح والإشعار
+            const confirmClearModal = document.getElementById('confirmClearModal');
+            const confirmClearBtn = document.getElementById('confirmClearBtn');
+            const cancelClearBtn = document.getElementById('cancelClearBtn');
+            const toastEl = document.getElementById('toast');
+
+            /* ==================== الدوال المساعدة ==================== */
+
+            function loadTransactions() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    transactions = saved ? JSON.parse(saved) : [];
+                    if (!Array.isArray(transactions)) transactions = [];
+                } catch {
+                    transactions = [];
+                }
+            }
+
+            function saveTransactions() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+                } catch {
+                    showToast('مساحة التخزين ممتلئة؛ تم الحفظ مؤقتاً في هذه الجلسة');
+                }
+            }
+
+            function formatAmount(amount) {
+                return Number(amount).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function getTodayDateString() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            function formatDateTime(dateValue) {
+                try {
+                    if (!dateValue) return '';
+                    let date;
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+                        const [year, month, day] = dateValue.split('-').map(Number);
+                        date = new Date(year, month - 1, day);
+                    } else {
+                        date = new Date(dateValue);
+                    }
+                    return new Intl.DateTimeFormat('ar-EG', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric'
+                    }).format(date);
+                } catch {
+                    return '';
+                }
+            }
+
+            function formatTimer(seconds) {
+                const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+                const secs = String(seconds % 60).padStart(2, '0');
+                return `${mins}:${secs}`;
+            }
+
+            function escapeHTML(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            function showToast(message) {
+                toastEl.textContent = message;
+                toastEl.classList.remove('hidden');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastEl.classList.add('hidden');
+                }, 2300);
+            }
+
+            /* ==================== تحديث واجهة صفحة الهبوط ==================== */
+
+            function updateSummary() {
+                let income = 0;
+                let expense = 0;
+
+                for (const item of transactions) {
+                    if (item.type === 'income') {
+                        income += item.amount;
+                    } else {
+                        expense += item.amount;
+                    }
+                }
+
+                totalIncomeEl.textContent = formatAmount(income);
+                totalExpenseEl.textContent = formatAmount(expense);
+
+                if (transactions.length > 0) {
+                    clearAllBtn.classList.remove('hidden');
+                } else {
+                    clearAllBtn.classList.add('hidden');
+                }
+            }
+
+            function renderTransactions() {
+                const filtered = transactions.filter((item) => {
+                    if (currentFilter === 'all') return true;
+                    return item.type === currentFilter;
+                });
+
+                if (filtered.length === 0) {
+                    transactionsListEl.innerHTML = `
+                        <div class="bg-white rounded-3xl p-8 text-center border border-slate-100 shadow-xs">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                </svg>
+                            </div>
+                            <p class="text-slate-500 font-semibold text-sm">لا توجد عمليات مسجلة بعد</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                transactionsListEl.innerHTML = filtered.map((item) => {
+                    const isIncome = item.type === 'income';
+                    const sign = isIncome ? '+' : '-';
+                    const amountColor = isIncome ? 'text-emerald-600' : 'text-rose-600';
+                    const iconBg = isIncome ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600';
+                    const arrowIcon = isIncome
+                        ? `<path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />`
+                        : `<path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />`;
+                    const methodBadge = item.method
+                        ? `<span class="inline-block bg-slate-100 text-slate-600 font-semibold px-2 py-0.5 rounded-lg text-[11px]">${escapeHTML(item.method)}</span>`
+                        : '';
+
+                    // زر تشغيل التسجيل الصوتي إن وجد
+                    const isPlayingThis = activeAudioTxId === item.id;
+                    const audioBtn = item.audioData
+                        ? `<button type="button" data-play-id="${item.id}" class="play-audio-btn inline-flex items-center gap-1 bg-slate-900 hover:bg-slate-700 text-white font-bold px-2.5 py-0.5 rounded-lg text-[11px] transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 pointer-events-none" fill="currentColor" viewBox="0 0 24 24">
+                                    ${isPlayingThis
+                                        ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'
+                                        : '<path d="M8 5v14l11-7z"/>'}
+                                </svg>
+                                <span class="pointer-events-none">${isPlayingThis ? 'إيقاف' : 'صوت'}</span>
+                           </button>`
+                        : '';
+
+                    return `
+                        <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-100 flex items-center justify-between gap-3 hover:border-slate-200 transition-colors">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                        ${arrowIcon}
+                                    </svg>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="font-bold text-slate-800 text-sm sm:text-base truncate">${escapeHTML(item.title)}</p>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                        <span class="text-xs text-slate-400">${formatDateTime(item.date)}</span>
+                                        ${methodBadge}
+                                        ${audioBtn}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 shrink-0">
+                                <div class="text-left">
+                                    <span class="font-extrabold text-sm sm:text-base ${amountColor}" dir="ltr">${sign}${formatAmount(item.amount)}</span>
+                                    <span class="text-xs font-semibold ${amountColor} mr-0.5">ج.م</span>
+                                </div>
+                                <button
+                                    type="button"
+                                    data-delete-id="${item.id}"
+                                    class="delete-btn p-2 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
+                                    aria-label="حذف العملية"
+                                    title="حذف"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function updateUI() {
+                updateSummary();
+                renderTransactions();
+            }
+
+            /* ==================== إدارة تشغيل الصوت في السجل ==================== */
+
+            function stopActivePlayback() {
+                if (activeAudioEl) {
+                    activeAudioEl.pause();
+                    activeAudioEl = null;
+                }
+                activeAudioTxId = null;
+            }
+
+            function toggleTransactionAudio(txId) {
+                if (activeAudioTxId === txId) {
+                    stopActivePlayback();
+                    renderTransactions();
+                    return;
+                }
+
+                stopActivePlayback();
+                const tx = transactions.find((t) => t.id === txId);
+                if (!tx || !tx.audioData) return;
+
+                try {
+                    const audio = new Audio(tx.audioData);
+                    activeAudioEl = audio;
+                    activeAudioTxId = txId;
+                    renderTransactions();
+
+                    audio.onended = () => {
+                        stopActivePlayback();
+                        renderTransactions();
+                    };
+                    audio.onerror = () => {
+                        stopActivePlayback();
+                        renderTransactions();
+                        showToast('تعذر تشغيل الملف الصوتي');
+                    };
+                    audio.play().catch(() => {
+                        stopActivePlayback();
+                        renderTransactions();
+                        showToast('تعذر تشغيل الملف الصوتي');
+                    });
+                } catch {
+                    showToast('تعذر تشغيل الملف الصوتي');
+                }
+            }
+
+            /* ==================== إدارة التسجيل الصوتي (الميكروفون) ==================== */
+
+            function releaseMicrophone() {
+                clearInterval(recordingInterval);
+                recordingInterval = null;
+                isRecording = false;
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach((track) => track.stop());
+                    mediaStream = null;
+                }
+                mediaRecorder = null;
+            }
+
+            function resetAudioUI() {
+                releaseMicrophone();
+                wizardState.audioData = null;
+                wizardState.audioDuration = 0;
+                audioChunks = [];
+                recordingSeconds = 0;
+
+                micRecordBtn.className = 'w-12 h-12 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center shadow-md transition-all active:scale-95 shrink-0';
+                micIcon.classList.remove('hidden');
+                stopIcon.classList.add('hidden');
+                micStatusRow.classList.add('hidden');
+                micStatusText.textContent = 'اضغط على الميكروفون للتسجيل الصوتي';
+                recordingTimerEl.textContent = '00:00';
+                recordingTimerEl.classList.add('hidden');
+                audioPreviewBox.classList.add('hidden');
+                audioPreviewPlayer.removeAttribute('src');
+                micErrorText.classList.add('hidden');
+            }
+
+            async function startRecording() {
+                micErrorText.classList.add('hidden');
+                step2Error.classList.add('hidden');
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+                    micErrorText.textContent = 'المتصفح لا يدعم التسجيل الصوتي، يمكنك كتابة البيان بدلاً من ذلك.';
+                    micErrorText.classList.remove('hidden');
+                    return;
+                }
+
+                try {
+                    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    audioChunks = [];
+                    recordingSeconds = 0;
+
+                    mediaRecorder = new MediaRecorder(mediaStream);
+
+                    mediaRecorder.ondataavailable = (event) => {
+                        if (event.data && event.data.size > 0) {
+                            audioChunks.push(event.data);
+                        }
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        const finalDuration = recordingSeconds;
+                        const mimeType = (mediaRecorder && mediaRecorder.mimeType) || 'audio/webm';
+                        const blob = new Blob(audioChunks, { type: mimeType });
+                        const reader = new FileReader();
+
+                        reader.onloadend = () => {
+                            wizardState.audioData = reader.result;
+                            wizardState.audioDuration = finalDuration;
+                            audioPreviewPlayer.src = wizardState.audioData;
+                            audioPreviewBox.classList.remove('hidden');
+
+                            micRecordBtn.className = 'w-12 h-12 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center shadow-md transition-all active:scale-95 shrink-0';
+                            micIcon.classList.remove('hidden');
+                            stopIcon.classList.add('hidden');
+                            micStatusRow.classList.remove('hidden');
+                            micStatusText.textContent = `تم التسجيل (${formatTimer(finalDuration)})`;
+                            recordingTimerEl.classList.add('hidden');
+                        };
+
+                        reader.readAsDataURL(blob);
+                        releaseMicrophone();
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+
+                    // تحديث مظهر زر التسجيل
+                    micRecordBtn.className = 'w-12 h-12 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-md ring-4 ring-rose-200 animate-pulse transition-all active:scale-95 shrink-0';
+                    micIcon.classList.add('hidden');
+                    stopIcon.classList.remove('hidden');
+                    micStatusRow.classList.remove('hidden');
+                    micStatusText.textContent = 'جارٍ التسجيل... اضغط للإيقاف';
+                    recordingTimerEl.textContent = '00:00';
+                    recordingTimerEl.classList.remove('hidden');
+                    audioPreviewBox.classList.add('hidden');
+
+                    recordingInterval = setInterval(() => {
+                        recordingSeconds += 1;
+                        recordingTimerEl.textContent = formatTimer(recordingSeconds);
+                        if (recordingSeconds >= MAX_RECORDING_SECONDS) {
+                            stopRecording();
+                        }
+                    }, 1000);
+                } catch {
+                    releaseMicrophone();
+                    micErrorText.textContent = 'تعذر الوصول إلى الميكروفون. يرجى السماح بصلاحية الميكروفون من المتصفح.';
+                    micErrorText.classList.remove('hidden');
+                }
+            }
+
+            function stopRecording() {
+                if (mediaRecorder && isRecording && mediaRecorder.state !== 'inactive') {
+                    isRecording = false;
+                    clearInterval(recordingInterval);
+                    recordingInterval = null;
+                    mediaRecorder.stop();
+                } else {
+                    releaseMicrophone();
+                }
+            }
+
+            /* ==================== إدارة شاشة الخطوات (Wizard) ==================== */
+
+            function startWizard(type) {
+                stopActivePlayback();
+                resetAudioUI();
+
+                wizardState = {
+                    type: type,
+                    step: 1,
+                    amount: null,
+                    title: '',
+                    audioData: null,
+                    audioDuration: 0,
+                    method: METHOD_OPTIONS[type][0],
+                    date: getTodayDateString()
+                };
+
+                wizardAmountInput.value = '';
+                wizardTitleInput.value = '';
+                wizardDateInput.value = wizardState.date;
+                step1Error.classList.add('hidden');
+                step2Error.classList.add('hidden');
+
+                applyWizardTheme();
+                renderWizardStep();
+
+                landingView.classList.add('hidden');
+                wizardView.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function closeWizard() {
+                if (isRecording) {
+                    stopRecording();
+                } else {
+                    releaseMicrophone();
+                }
+                wizardView.classList.add('hidden');
+                landingView.classList.remove('hidden');
+            }
+
+            function applyWizardTheme() {
+                const isExpense = wizardState.type === 'expense';
+                const btnColorClasses = isExpense
+                    ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/20'
+                    : 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/20';
+
+                wizardTypeBadge.textContent = isExpense ? 'إضافة مصروف جديد' : 'إضافة إيراد جديد';
+                wizardTypeBadge.className = isExpense
+                    ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700'
+                    : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700';
+
+                // النصوص الخاصة بالمصروف أو الإيراد
+                step1Heading.textContent = isExpense ? 'أدخل مبلغ المصروف' : 'أدخل مبلغ الإيراد';
+                step2Heading.textContent = isExpense ? 'جهة الإنفاق' : 'مصدر الإيراد';
+                step2InputLabel.textContent = isExpense ? 'اكتب جهة الإنفاق أو سجّل صوتياً' : 'اكتب مصدر الإيراد أو سجّل صوتياً';
+                wizardTitleInput.placeholder = isExpense ? 'مثال: طعام، مواصلات، فواتير...' : 'مثال: راتب، عمل حر، هدية...';
+                step3Heading.textContent = isExpense ? 'اختر طريقة الدفع' : 'اختر طريقة الإيراد';
+                wizardSaveBtn.textContent = isExpense ? 'حفظ المصروف' : 'حفظ الإيراد';
+
+                // ألوان الأزرار
+                const nextBtnBase = 'w-full py-3.5 px-4 rounded-2xl font-extrabold text-white text-base shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 ';
+                step1NextBtn.className = nextBtnBase + btnColorClasses;
+                step2NextBtn.className = nextBtnBase + btnColorClasses;
+                wizardSaveBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-extrabold text-white text-base shadow-md transition-all active:scale-[0.98] ' + btnColorClasses;
+            }
+
+            function renderWizardMethodOptions() {
+                const options = METHOD_OPTIONS[wizardState.type] || [];
+                const isExpense = wizardState.type === 'expense';
+                const activeClasses = isExpense
+                    ? 'bg-rose-500 text-white border-rose-500 shadow-md shadow-rose-500/20'
+                    : 'bg-emerald-500 text-white border-emerald-500 shadow-md shadow-emerald-500/20';
+                const inactiveClasses = 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+
+                wizardMethodOptions.innerHTML = options.map((method) => {
+                    const isSelected = method === wizardState.method;
+                    return `
+                        <button
+                            type="button"
+                            data-method="${escapeHTML(method)}"
+                            class="wizard-method-btn px-3 py-3 rounded-2xl border-2 text-sm font-bold transition-all active:scale-[0.98] ${isSelected ? activeClasses : inactiveClasses}"
+                        >
+                            ${escapeHTML(method)}
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            function renderWizardStep() {
+                const isExpense = wizardState.type === 'expense';
+                const activeDotColor = isExpense ? 'bg-rose-500' : 'bg-emerald-500';
+
+                // تحديث مؤشر الخطوات
+                stepDots.forEach((dot, idx) => {
+                    const stepNum = idx + 1;
+                    if (stepNum === wizardState.step) {
+                        dot.className = `h-2 rounded-full transition-all duration-300 w-8 ${activeDotColor}`;
+                    } else if (stepNum < wizardState.step) {
+                        dot.className = `h-2 rounded-full transition-all duration-300 w-2 ${activeDotColor} opacity-50`;
+                    } else {
+                        dot.className = 'h-2 rounded-full transition-all duration-300 w-2 bg-slate-200';
+                    }
+                });
+
+                // تحديث شارة الملخص السريع
+                if (wizardState.step === 1) {
+                    wizardSummaryChip.classList.add('hidden');
+                } else if (wizardState.step === 2) {
+                    wizardSummaryChip.textContent = `${formatAmount(wizardState.amount)} ج.م`;
+                    wizardSummaryChip.classList.remove('hidden');
+                } else if (wizardState.step === 3) {
+                    const labelPart = wizardState.title
+                        ? wizardState.title
+                        : 'تسجيل صوتي';
+                    wizardSummaryChip.textContent = `${formatAmount(wizardState.amount)} ج.م • ${labelPart}`;
+                    wizardSummaryChip.classList.remove('hidden');
+                }
+
+                // إظهار لوحة الخطوة النشطة فقط
+                step1Panel.classList.toggle('hidden', wizardState.step !== 1);
+                step2Panel.classList.toggle('hidden', wizardState.step !== 2);
+                step3Panel.classList.toggle('hidden', wizardState.step !== 3);
+
+                if (wizardState.step === 1) {
+                    setTimeout(() => wizardAmountInput.focus(), 60);
+                } else if (wizardState.step === 2) {
+                    setTimeout(() => wizardTitleInput.focus(), 60);
+                } else if (wizardState.step === 3) {
+                    renderWizardMethodOptions();
+                }
+            }
+
+            function goToStep2() {
+                const rawAmount = parseFloat(wizardAmountInput.value);
+                if (isNaN(rawAmount) || rawAmount <= 0) {
+                    step1Error.textContent = 'يرجى إدخال مبلغ صحيح أكبر من صفر.';
+                    step1Error.classList.remove('hidden');
+                    wizardAmountInput.focus();
+                    return;
+                }
+
+                step1Error.classList.add('hidden');
+                wizardState.amount = Math.round(rawAmount * 100) / 100;
+                wizardState.step = 2;
+                renderWizardStep();
+            }
+
+            function goToStep3() {
+                if (isRecording) {
+                    step2Error.textContent = 'يرجى إيقاف التسجيل الصوتي أولاً قبل المتابعة.';
+                    step2Error.classList.remove('hidden');
+                    return;
+                }
+
+                const typedTitle = wizardTitleInput.value.trim();
+                if (!typedTitle && !wizardState.audioData) {
+                    step2Error.textContent = wizardState.type === 'expense'
+                        ? 'يرجى كتابة جهة الإنفاق أو تسجيل ملاحظة صوتية.'
+                        : 'يرجى كتابة مصدر الإيراد أو تسجيل ملاحظة صوتية.';
+                    step2Error.classList.remove('hidden');
+                    wizardTitleInput.focus();
+                    return;
+                }
+
+                step2Error.classList.add('hidden');
+                wizardState.title = typedTitle;
+                wizardState.step = 3;
+                renderWizardStep();
+            }
+
+            function saveWizardTransaction() {
+                const selectedDate = wizardDateInput.value || getTodayDateString();
+                const finalTitle = wizardState.title
+                    ? wizardState.title
+                    : (wizardState.type === 'expense' ? 'مصروف (تسجيل صوتي)' : 'إيراد (تسجيل صوتي)');
+
+                const newTransaction = {
+                    id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+                    type: wizardState.type,
+                    amount: wizardState.amount,
+                    title: finalTitle,
+                    date: selectedDate,
+                    method: wizardState.method,
+                    audioData: wizardState.audioData || null
+                };
+
+                transactions.unshift(newTransaction);
+                saveTransactions();
+                updateUI();
+                closeWizard();
+
+                showToast(wizardState.type === 'expense' ? 'تم حفظ المصروف بنجاح' : 'تم حفظ الإيراد بنجاح');
+            }
+
+            function deleteTransaction(id) {
+                if (activeAudioTxId === id) {
+                    stopActivePlayback();
+                }
+                transactions = transactions.filter((item) => item.id !== id);
+                saveTransactions();
+                updateUI();
+                showToast('تم حذف العملية');
+            }
+
+            /* ==================== ربط الأحداث ==================== */
+
+            // أزرار صفحة الهبوط
+            startExpenseBtn.addEventListener('click', () => startWizard('expense'));
+            startIncomeBtn.addEventListener('click', () => startWizard('income'));
+
+            // أزرار التنقل في شاشة الخطوات
+            wizardCloseBtn.addEventListener('click', closeWizard);
+            wizardCancelBtn.addEventListener('click', closeWizard);
+            wizardBackBtn.addEventListener('click', () => {
+                if (isRecording) stopRecording();
+                if (wizardState.step > 1) {
+                    wizardState.step -= 1;
+                    renderWizardStep();
+                } else {
+                    closeWizard();
+                }
+            });
+
+            // الخطوة 1
+            step1NextBtn.addEventListener('click', goToStep2);
+            wizardAmountInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    goToStep2();
+                }
+            });
+
+            // الخطوة 2
+            step2PrevBtn.addEventListener('click', () => {
+                if (isRecording) stopRecording();
+                wizardState.step = 1;
+                renderWizardStep();
+            });
+            step2NextBtn.addEventListener('click', goToStep3);
+            wizardTitleInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    goToStep3();
+                }
+            });
+
+            micRecordBtn.addEventListener('click', () => {
+                if (isRecording) {
+                    stopRecording();
+                } else {
+                    startRecording();
+                }
+            });
+
+            deleteAudioBtn.addEventListener('click', () => {
+                resetAudioUI();
+            });
+
+            // الخطوة 3
+            wizardMethodOptions.addEventListener('click', (e) => {
+                const btn = e.target.closest('.wizard-method-btn');
+                if (btn) {
+                    wizardState.method = btn.getAttribute('data-method');
+                    renderWizardMethodOptions();
+                }
+            });
+
+            wizardTodayBtn.addEventListener('click', () => {
+                wizardDateInput.value = getTodayDateString();
+            });
+
+            wizardSaveBtn.addEventListener('click', saveWizardTransaction);
+
+            // أحداث سجل العمليات (الحذف وتشغيل الصوت)
+            transactionsListEl.addEventListener('click', (e) => {
+                const deleteBtn = e.target.closest('.delete-btn');
+                if (deleteBtn) {
+                    deleteTransaction(deleteBtn.getAttribute('data-delete-id'));
+                    return;
+                }
+
+                const playBtn = e.target.closest('.play-audio-btn');
+                if (playBtn) {
+                    toggleTransactionAudio(playBtn.getAttribute('data-play-id'));
+                }
+            });
+
+            // أزرار التصفية
+            filterBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    currentFilter = btn.getAttribute('data-filter');
+
+                    filterBtns.forEach((b) => {
+                        b.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                        b.classList.add('text-slate-600');
+                    });
+
+                    btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.remove('text-slate-600');
+
+                    renderTransactions();
+                });
+            });
+
+            // نافذة تأكيد مسح السجل
+            clearAllBtn.addEventListener('click', () => {
+                confirmClearModal.classList.remove('hidden');
+                confirmClearModal.classList.add('flex');
+            });
+
+            function closeClearModal() {
+                confirmClearModal.classList.add('hidden');
+                confirmClearModal.classList.remove('flex');
+            }
+
+            cancelClearBtn.addEventListener('click', closeClearModal);
+            confirmClearModal.addEventListener('click', (e) => {
+                if (e.target === confirmClearModal) closeClearModal();
+            });
+
+            confirmClearBtn.addEventListener('click', () => {
+                stopActivePlayback();
+                transactions = [];
+                saveTransactions();
+                updateUI();
+                closeClearModal();
+                showToast('تم مسح السجل بالكامل');
+            });
+
+            // إغلاق نافذة التأكيد بزر Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !confirmClearModal.classList.contains('hidden')) {
+                    closeClearModal();
+                }
+            });
+
+            // تشغيل التطبيق
+            loadTransactions();
+            updateUI();
+        })();
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker registered', reg))
+                    .catch(err => console.log('SW registration failed', err));
+            });
+        }
+
+        (function () {
+            const installBtn = document.getElementById('installAppBtn');
+            const iosHint = document.getElementById('iosInstallHint');
+            const iosHintDismiss = document.getElementById('iosInstallHintDismiss');
+            const IOS_HINT_KEY = 'masarefy-preview:ios_hint_hidden';
+            let deferredPrompt = null;
+
+            function isStandalone() {
+                return window.matchMedia('(display-mode: standalone)').matches
+                    || window.navigator.standalone === true;
+            }
+
+            function isIosDevice() {
+                const ua = window.navigator.userAgent || '';
+                const iOS = /iPad|iPhone|iPod/.test(ua);
+                const iPadOs = window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
+                return iOS || iPadOs;
+            }
+
+            function hideInstallUi() {
+                if (installBtn) installBtn.classList.add('hidden');
+                if (iosHint) iosHint.classList.add('hidden');
+            }
+
+            if (isStandalone()) {
+                hideInstallUi();
+                return;
+            }
+
+            window.addEventListener('beforeinstallprompt', (event) => {
+                event.preventDefault();
+                deferredPrompt = event;
+                if (installBtn) installBtn.classList.remove('hidden');
+                if (iosHint) iosHint.classList.add('hidden');
+            });
+
+            if (installBtn) {
+                installBtn.addEventListener('click', async () => {
+                    if (!deferredPrompt) return;
+                    deferredPrompt.prompt();
+                    try {
+                        await deferredPrompt.userChoice;
+                    } catch (e) {}
+                    deferredPrompt = null;
+                    installBtn.classList.add('hidden');
+                });
+            }
+
+            window.addEventListener('appinstalled', () => {
+                deferredPrompt = null;
+                hideInstallUi();
+            });
+
+            if (isIosDevice() && iosHint) {
+                let hidden = false;
+                try {
+                    hidden = localStorage.getItem(IOS_HINT_KEY) === '1';
+                } catch (e) {}
+                if (!hidden) {
+                    iosHint.classList.remove('hidden');
+                }
+                if (iosHintDismiss) {
+                    iosHintDismiss.addEventListener('click', () => {
+                        iosHint.classList.add('hidden');
+                        try {
+                            localStorage.setItem(IOS_HINT_KEY, '1');
+                        } catch (e) {}
+                    });
+                }
+            }
+        })();
+    </script>
+</body>
+</html>
