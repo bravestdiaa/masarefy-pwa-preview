@@ -1874,6 +1874,69 @@
                 syncModal.classList.remove('flex');
             }
 
+            function clearSyncHashFromAddress() {
+                try {
+                    if (location.hash && location.hash.indexOf('#sync=') === 0) {
+                        history.replaceState(null, '', location.pathname + location.search);
+                    }
+                } catch (e) {}
+            }
+
+            function decodeSyncPayload(raw) {
+                if (!raw) return null;
+                try {
+                    let b64 = String(raw).replace(/-/g, '+').replace(/_/g, '/');
+                    while (b64.length % 4) b64 += '=';
+                    const json = decodeURIComponent(escape(atob(b64)));
+                    const data = JSON.parse(json);
+                    const url = data && typeof data.u === 'string' ? data.u.trim() : '';
+                    const token = data && typeof data.t === 'string' ? data.t.trim() : '';
+                    if (!url || !token) return null;
+                    return { url: url, token: token };
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            // حفظ الربط بعد نجاح الفحص، ورفع العمليات الموجودة
+            async function applySyncCredentials(url, token, opts) {
+                opts = opts || {};
+                const silent = !!opts.silent;
+                const successToast = opts.successToast || (syncConfigured() ? 'تم تحديث الربط' : 'تم ربط الشيت');
+                if (!url || !token) {
+                    const err = Object.assign(new Error('missing'), { code: 'missing' });
+                    if (!silent) throw err;
+                    return { ok: false, error: err };
+                }
+                if (!validSyncUrl(url)) {
+                    const err = Object.assign(new Error('bad_url'), { code: 'bad_url' });
+                    if (!silent) throw err;
+                    return { ok: false, error: err };
+                }
+                try {
+                    await syncRequest({ action: 'ping' }, url, token);
+                } catch (err) {
+                    if (!silent) throw err;
+                    return { ok: false, error: err };
+                }
+                const firstTime = !syncConfigured();
+                syncUrl = url;
+                syncToken = token;
+                syncAuthFailed = false;
+                try {
+                    localStorage.setItem(SYNC_URL_KEY, syncUrl);
+                    localStorage.setItem(SYNC_TOKEN_KEY, syncToken);
+                } catch (e) {}
+                // أول ربط أو إعادة ربط: نرفع كل العمليات الموجودة (بدون الصوت)
+                syncQueue = transactions.map((t) => ({ kind: 'upsert', tx: stripAudio(t) }));
+                persistSyncQueue();
+                closeSyncModal();
+                showToast(successToast || (firstTime ? 'تم ربط الشيت' : 'تم تحديث الربط'));
+                setSyncState('sending');
+                syncFlush();
+                return { ok: true };
+            }
+
             async function connectSync() {
                 const url = syncUrlInput.value.trim();
                 const token = syncTokenInput.value.trim();
@@ -1891,31 +1954,44 @@
                 syncSaveBtn.disabled = true;
                 syncSaveBtn.textContent = 'جاري الاتصال…';
                 try {
-                    await syncRequest({ action: 'ping' }, url, token);
+                    await applySyncCredentials(url, token, { silent: false });
                 } catch (err) {
                     syncSetupError.textContent = syncErrorMessage(err);
                     syncSetupError.classList.remove('hidden');
-                    syncSaveBtn.disabled = false;
-                    syncSaveBtn.textContent = 'حفظ وبدء المزامنة';
-                    return;
                 }
                 syncSaveBtn.disabled = false;
                 syncSaveBtn.textContent = 'حفظ وبدء المزامنة';
-                const firstTime = !syncConfigured();
-                syncUrl = url;
-                syncToken = token;
-                syncAuthFailed = false;
+            }
+
+            // فتح التطبيق برابط #sync=... يربط الشيت مرة واحدة ويمسح الرابط من العنوان
+            async function consumeSyncHash() {
+                let raw = '';
                 try {
-                    localStorage.setItem(SYNC_URL_KEY, syncUrl);
-                    localStorage.setItem(SYNC_TOKEN_KEY, syncToken);
-                } catch (e) {}
-                // أول ربط: نرفع كل العمليات الموجودة (بدون الصوت)
-                syncQueue = transactions.map((t) => ({ kind: 'upsert', tx: stripAudio(t) }));
-                persistSyncQueue();
-                closeSyncModal();
-                showToast(firstTime ? 'تم ربط الشيت' : 'تم تحديث الربط');
-                setSyncState('sending');
-                syncFlush();
+                    const h = location.hash || '';
+                    if (h.indexOf('#sync=') !== 0) return false;
+                    raw = h.slice('#sync='.length);
+                } catch (e) {
+                    return false;
+                }
+                clearSyncHashFromAddress();
+                const payload = decodeSyncPayload(raw);
+                if (!payload) {
+                    showToast('رابط الربط غير صالح');
+                    return true;
+                }
+                const result = await applySyncCredentials(payload.url, payload.token, {
+                    silent: true,
+                    successToast: 'تم ربط التطبيق بالشيت'
+                });
+                if (!result.ok) {
+                    const err = result.error || {};
+                    if (err.code === 'bad_url') {
+                        showToast('رابط الربط غير صالح');
+                    } else {
+                        showToast(syncErrorMessage(err));
+                    }
+                }
+                return true;
             }
 
             async function restoreFromSheet() {
@@ -2013,8 +2089,12 @@
             loadTransactions();
             loadSyncConfig();
             updateUI();
-            setSyncState(syncQueue.length > 0 ? (navigator.onLine === false ? 'offline' : 'sending') : 'saved');
-            syncFlush();
+            (async function startSync() {
+                const fromHash = await consumeSyncHash();
+                if (fromHash) return;
+                setSyncState(syncQueue.length > 0 ? (navigator.onLine === false ? 'offline' : 'sending') : 'saved');
+                syncFlush();
+            })();
         })();
     </script>
     <script>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'masarefy-preview-v6';
+const CACHE_NAME = 'masarefy-preview-v7';
 const URLS_TO_CACHE = [
   './',
   './index.html',
@@ -36,14 +36,28 @@ self.addEventListener('fetch', (event) => {
     if (host === 'script.google.com' || host.endsWith('.googleusercontent.com')) return;
   } catch (e) {}
 
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).catch(() => {
-        // Fallback for offline
-        if (event.request.destination === 'document') {
-          return caches.match('./index.html');
+  event.respondWith((async () => {
+    try {
+      const reqUrl = new URL(event.request.url);
+      // الهاش لا يُرسل للسيرفر، لكن نتجاهل أي استعلام ونقدّم الصفحة نفسها
+      const isDoc = event.request.mode === 'navigate' || event.request.destination === 'document'
+        || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('/index.html') || reqUrl.pathname.endsWith('/index.htm');
+      const cacheKey = isDoc ? new Request('./index.html', { credentials: event.request.credentials }) : event.request;
+      const cached = await caches.match(cacheKey) || (isDoc ? await caches.match('./index.html') : null);
+      if (cached) return cached;
+      try {
+        return await fetch(event.request);
+      } catch (e) {
+        if (isDoc) {
+          const fallback = await caches.match('./index.html');
+          if (fallback) return fallback;
         }
-      });
-    })
-  );
+        throw e;
+      }
+    } catch (e) {
+      const fallback = await caches.match('./index.html');
+      if (fallback) return fallback;
+      throw e;
+    }
+  })());
 });
