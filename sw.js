@@ -1,4 +1,4 @@
-const CACHE_NAME = 'masarefy-preview-v10';
+const CACHE_NAME = 'masarefy-preview-v11';
 const URLS_TO_CACHE = [
   './',
   './index.html',

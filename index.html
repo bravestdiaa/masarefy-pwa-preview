@@ -26,6 +26,10 @@
             }
         }
     </script>
+    <style>
+        /* وضع التعديل: كل الخانات في شاشة واحدة بدون أزرار الخطوات */
+        #wizardView.edit-mode .step-only { display: none !important; }
+    </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen antialiased selection:bg-slate-200">
 
@@ -217,6 +221,12 @@
                 </span>
                 <span id="wizardSummaryChip" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-200/80 text-slate-700">
                 </span>
+            </div>
+
+            <!-- اختيار النوع (يظهر في وضع التعديل فقط) -->
+            <div id="editTypeToggle" class="hidden grid grid-cols-2 gap-2 mb-3">
+                <button type="button" data-edit-type="expense" class="edit-type-btn py-2 rounded-xl text-sm font-bold transition-all">مصروف</button>
+                <button type="button" data-edit-type="income" class="edit-type-btn py-2 rounded-xl text-sm font-bold transition-all">إيراد</button>
             </div>
 
             <!-- بطاقة الخطوة النشطة (بحجم متناسق بدون فراغات زائدة على الموبايل) -->
@@ -437,6 +447,18 @@
             <!-- قبل الربط -->
             <div id="syncSetupView">
                 <p class="text-sm text-slate-500 mb-4">كل عملية تسجلها تُحفظ تلقائياً في جدول على حسابك في جوجل، وتقدر تسترجعها منه في أي وقت.</p>
+
+                <!-- الربط بكلمة السر -->
+                <div id="syncPasswordLoginBox" class="hidden text-right mb-4">
+                    <label for="syncLoginPasswordInput" class="block text-xs font-bold text-slate-600 mb-1.5">كلمة سر الربط</label>
+                    <input id="syncLoginPasswordInput" type="password" dir="ltr" autocomplete="current-password" autocapitalize="off" spellcheck="false" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-left text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-slate-400 focus:bg-white">
+                    <p id="syncLoginError" class="hidden text-xs font-bold text-rose-600 mt-2"></p>
+                    <button id="syncLoginBtn" type="button" class="w-full mt-3 py-3 px-4 rounded-2xl font-bold text-white bg-slate-900 hover:bg-slate-700 transition-all">اربط بكلمة السر</button>
+                    <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">اكتب كلمة السر اللي اخترتها قبل كده، وهترجع عملياتك من الشيت.</p>
+                </div>
+
+                <details id="syncManualBox" class="text-right">
+                <summary id="syncManualSummary" class="text-xs font-bold text-slate-500 cursor-pointer mb-3 text-center">أو اربط بالباركود أو بالرابط والكود</summary>
                 <div class="text-right mb-3">
                     <label for="syncUrlInput" class="block text-xs font-bold text-slate-600 mb-1.5">رابط الشيت</label>
                     <input id="syncUrlInput" type="url" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/..." class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-left text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-slate-400 focus:bg-white">
@@ -451,6 +473,7 @@
                     <p class="mt-1.5 text-[11px] text-slate-400 leading-relaxed">اختياري. لو كتبته هيظهر زرار يفتح الشيت من التطبيق.</p>
                 </div>
                 <p id="syncSetupError" class="hidden text-xs font-bold text-rose-600 mb-3"></p>
+                </details>
             </div>
 
             <!-- بعد الربط -->
@@ -458,6 +481,15 @@
                 <p class="text-sm text-slate-500 mb-1">المزامنة تعمل. كل إضافة أو حذف يُحفظ في الشيت تلقائياً.</p>
                 <p id="syncActiveInfo" class="text-xs font-semibold text-slate-400 mb-4"></p>
                 <p id="syncActiveError" class="hidden text-xs font-bold text-rose-600 mb-3"></p>
+
+                <details id="syncPasswordBox" class="text-right mb-4 bg-slate-50 rounded-2xl px-3 py-2.5">
+                    <summary id="syncPasswordSummary" class="text-sm font-bold text-slate-700 cursor-pointer">كلمة سر الربط</summary>
+                    <p id="syncPasswordHint" class="text-xs text-slate-500 mt-2 mb-3 leading-relaxed">اختر كلمة سر تربط بها أي موبايل جديد من غير باركود. اكتبها مرتين.</p>
+                    <input id="syncNewPasswordInput" type="password" dir="ltr" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="كلمة السر (8 على الأقل)" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-left text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-slate-400 mb-2">
+                    <input id="syncNewPasswordInput2" type="password" dir="ltr" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="اكتبها مرة تانية" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-left text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-slate-400">
+                    <p id="syncPasswordMsg" class="hidden text-xs font-bold mt-2"></p>
+                    <button id="syncPasswordSaveBtn" type="button" class="w-full mt-3 py-3 px-4 rounded-2xl font-bold text-white bg-slate-900 hover:bg-slate-700 transition-all">حفظ كلمة السر</button>
+                </details>
             </div>
 
             <p class="text-xs text-slate-400 bg-slate-50 rounded-xl px-3 py-2 mb-5 leading-relaxed">التسجيلات الصوتية لا تُرفع للشيت، وتبقى على الموبايل وفي ملف النسخة الاحتياطية.</p>
@@ -510,7 +542,8 @@
                 audioData: null, // Base64 Data URL للتسجيل الصوتي
                 audioDuration: 0,
                 method: '',
-                date: ''
+                date: '',
+                editingId: null  // معرّف العملية أثناء التعديل
             };
 
             // متغيرات التسجيل الصوتي
@@ -581,6 +614,11 @@
             const wizardTodayBtn = document.getElementById('wizardTodayBtn');
             const wizardSaveBtn = document.getElementById('wizardSaveBtn');
             const wizardCancelBtn = document.getElementById('wizardCancelBtn');
+            const editTypeToggle = document.getElementById('editTypeToggle');
+            // عناصر تختفي في وضع التعديل (التنقل بين الخطوات)
+            [wizardBackBtn, stepDots[0].parentElement, step1NextBtn.parentElement, step2PrevBtn.parentElement,
+                step1Panel.querySelector('p'), step2Panel.querySelector('p'), step3Panel.querySelector('p')]
+                .forEach((el) => { if (el) el.classList.add('step-only'); });
 
             // نافذة تأكيد المسح والإشعار
             const confirmClearModal = document.getElementById('confirmClearModal');
@@ -757,6 +795,17 @@
                                     <span class="font-extrabold text-sm sm:text-base ${amountColor}" dir="ltr">${sign}${formatAmount(item.amount)}</span>
                                     <span class="text-xs font-semibold ${amountColor} mr-0.5">ج.م</span>
                                 </div>
+                                <button
+                                    type="button"
+                                    data-edit-id="${item.id}"
+                                    class="edit-btn p-2 text-slate-300 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
+                                    aria-label="تعديل العملية"
+                                    title="تعديل"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                    </svg>
+                                </button>
                                 <button
                                     type="button"
                                     data-delete-id="${item.id}"
@@ -956,8 +1005,11 @@
                     audioData: null,
                     audioDuration: 0,
                     method: METHOD_OPTIONS[type][0],
-                    date: getTodayDateString()
+                    date: getTodayDateString(),
+                    editingId: null
                 };
+                wizardView.classList.remove('edit-mode');
+                editTypeToggle.classList.add('hidden');
 
                 wizardAmountInput.value = '';
                 wizardTitleInput.value = '';
@@ -980,7 +1032,106 @@
                     releaseMicrophone();
                 }
                 wizardView.classList.add('hidden');
+                wizardView.classList.remove('edit-mode');
+                editTypeToggle.classList.add('hidden');
+                wizardState.editingId = null;
                 landingView.classList.remove('hidden');
+            }
+
+            /* ---- تعديل عملية موجودة: نفس خانات التسجيل تتملى ببياناتها ---- */
+            function startEdit(id) {
+                const tx = transactions.find((t) => t.id === id);
+                if (!tx) return;
+                stopActivePlayback();
+                resetAudioUI();
+
+                const isDefaultAudioTitle = tx.title === 'مصروف (تسجيل صوتي)' || tx.title === 'إيراد (تسجيل صوتي)';
+                wizardState = {
+                    type: tx.type === 'income' ? 'income' : 'expense',
+                    step: 1,
+                    amount: tx.amount,
+                    title: (tx.audioData && isDefaultAudioTitle) ? '' : tx.title,
+                    audioData: tx.audioData || null,
+                    audioDuration: 0,
+                    method: tx.method || '',
+                    date: /^\d{4}-\d{2}-\d{2}/.test(tx.date || '') ? tx.date.slice(0, 10) : getTodayDateString(),
+                    editingId: tx.id
+                };
+
+                wizardAmountInput.value = String(tx.amount);
+                wizardTitleInput.value = wizardState.title;
+                wizardDateInput.value = wizardState.date;
+                step1Error.classList.add('hidden');
+                step2Error.classList.add('hidden');
+                if (wizardState.audioData) {
+                    audioPreviewPlayer.src = wizardState.audioData;
+                    audioPreviewBox.classList.remove('hidden');
+                }
+
+                wizardView.classList.add('edit-mode');
+                editTypeToggle.classList.remove('hidden');
+                applyWizardTheme();
+                renderWizardStep();
+
+                landingView.classList.add('hidden');
+                wizardView.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function renderEditTypeToggle() {
+                editTypeToggle.querySelectorAll('.edit-type-btn').forEach((btn) => {
+                    const t = btn.getAttribute('data-edit-type');
+                    const on = t === wizardState.type;
+                    const activeBg = t === 'expense' ? 'bg-rose-500 text-white shadow-md' : 'bg-emerald-500 text-white shadow-md';
+                    btn.className = 'edit-type-btn py-2 rounded-xl text-sm font-bold transition-all ' + (on ? activeBg : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
+                });
+            }
+
+            function saveEditedTransaction() {
+                const tx = transactions.find((t) => t.id === wizardState.editingId);
+                if (!tx) {
+                    closeWizard();
+                    showToast('هذه العملية لم تعد موجودة');
+                    return;
+                }
+                if (isRecording) {
+                    step2Error.textContent = 'يرجى إيقاف التسجيل الصوتي أولاً قبل الحفظ.';
+                    step2Error.classList.remove('hidden');
+                    return;
+                }
+                const rawAmount = parseFloat(wizardAmountInput.value);
+                if (isNaN(rawAmount) || rawAmount <= 0) {
+                    step1Error.textContent = 'يرجى إدخال مبلغ صحيح أكبر من صفر.';
+                    step1Error.classList.remove('hidden');
+                    wizardAmountInput.focus();
+                    return;
+                }
+                step1Error.classList.add('hidden');
+                const typedTitle = wizardTitleInput.value.trim();
+                if (!typedTitle && !wizardState.audioData) {
+                    step2Error.textContent = wizardState.type === 'expense'
+                        ? 'يرجى كتابة جهة الإنفاق أو تسجيل ملاحظة صوتية.'
+                        : 'يرجى كتابة مصدر الإيراد أو تسجيل ملاحظة صوتية.';
+                    step2Error.classList.remove('hidden');
+                    wizardTitleInput.focus();
+                    return;
+                }
+                step2Error.classList.add('hidden');
+
+                if (activeAudioTxId === tx.id) stopActivePlayback();
+                // نعدّل نفس العملية في مكانها (نفس المعرف، بدون تكرار)
+                tx.type = wizardState.type;
+                tx.amount = Math.round(rawAmount * 100) / 100;
+                tx.title = typedTitle || (wizardState.type === 'expense' ? 'مصروف (تسجيل صوتي)' : 'إيراد (تسجيل صوتي)');
+                tx.date = wizardDateInput.value || tx.date || getTodayDateString();
+                tx.method = wizardState.method;
+                tx.audioData = wizardState.audioData || null;
+
+                saveTransactions();
+                syncEnqueue({ kind: 'upsert', tx: tx });
+                updateUI();
+                closeWizard();
+                showToast('تم حفظ التعديل');
             }
 
             function applyWizardTheme() {
@@ -989,7 +1140,10 @@
                     ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/20'
                     : 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/20';
 
-                wizardTypeBadge.textContent = isExpense ? 'إضافة مصروف جديد' : 'إضافة إيراد جديد';
+                const editing = !!wizardState.editingId;
+                wizardTypeBadge.textContent = editing
+                    ? (isExpense ? 'تعديل مصروف' : 'تعديل إيراد')
+                    : (isExpense ? 'إضافة مصروف جديد' : 'إضافة إيراد جديد');
                 wizardTypeBadge.className = isExpense
                     ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700'
                     : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700';
@@ -1000,7 +1154,8 @@
                 step2InputLabel.textContent = isExpense ? 'اكتب جهة الإنفاق أو سجّل صوتياً' : 'اكتب مصدر الإيراد أو سجّل صوتياً';
                 wizardTitleInput.placeholder = isExpense ? 'مثال: طعام، مواصلات، فواتير...' : 'مثال: راتب، عمل حر، هدية...';
                 step3Heading.textContent = isExpense ? 'اختر طريقة الدفع' : 'اختر طريقة الإيراد';
-                wizardSaveBtn.textContent = isExpense ? 'حفظ المصروف' : 'حفظ الإيراد';
+                wizardSaveBtn.textContent = editing ? 'حفظ التعديل' : (isExpense ? 'حفظ المصروف' : 'حفظ الإيراد');
+                if (editing) renderEditTypeToggle();
 
                 // ألوان الأزرار
                 const nextBtnBase = 'w-full py-3.5 px-4 rounded-2xl font-extrabold text-white text-base shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 ';
@@ -1032,6 +1187,15 @@
             }
 
             function renderWizardStep() {
+                if (wizardState.editingId) {
+                    // وضع التعديل: كل الخانات ظاهرة مرة واحدة
+                    wizardSummaryChip.classList.add('hidden');
+                    step1Panel.classList.remove('hidden');
+                    step2Panel.classList.remove('hidden');
+                    step3Panel.classList.remove('hidden');
+                    renderWizardMethodOptions();
+                    return;
+                }
                 const isExpense = wizardState.type === 'expense';
                 const activeDotColor = isExpense ? 'bg-rose-500' : 'bg-emerald-500';
 
@@ -1114,6 +1278,10 @@
             }
 
             function saveWizardTransaction() {
+                if (wizardState.editingId) {
+                    saveEditedTransaction();
+                    return;
+                }
                 const selectedDate = wizardDateInput.value || getTodayDateString();
                 const finalTitle = wizardState.title
                     ? wizardState.title
@@ -1173,6 +1341,7 @@
             wizardAmountInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
                     e.preventDefault();
+                    if (wizardState.editingId) return;
                     goToStep2();
                 }
             });
@@ -1187,6 +1356,7 @@
             wizardTitleInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
                     e.preventDefault();
+                    if (wizardState.editingId) return;
                     goToStep3();
                 }
             });
@@ -1218,8 +1388,28 @@
 
             wizardSaveBtn.addEventListener('click', saveWizardTransaction);
 
+            // تغيير النوع أثناء التعديل
+            editTypeToggle.addEventListener('click', (e) => {
+                const btn = e.target.closest('.edit-type-btn');
+                if (!btn || !wizardState.editingId) return;
+                const newType = btn.getAttribute('data-edit-type');
+                if (newType === wizardState.type) return;
+                wizardState.type = newType;
+                if (wizardState.method && METHOD_OPTIONS[newType].indexOf(wizardState.method) === -1) {
+                    wizardState.method = METHOD_OPTIONS[newType][0];
+                }
+                applyWizardTheme();
+                renderWizardStep();
+            });
+
             // أحداث سجل العمليات (الحذف وتشغيل الصوت)
             transactionsListEl.addEventListener('click', (e) => {
+                const editBtn = e.target.closest('.edit-btn');
+                if (editBtn) {
+                    startEdit(editBtn.getAttribute('data-edit-id'));
+                    return;
+                }
+
                 const deleteBtn = e.target.closest('.delete-btn');
                 if (deleteBtn) {
                     deleteTransaction(deleteBtn.getAttribute('data-delete-id'));
@@ -1646,11 +1836,15 @@
             const SYNC_SHEET_KEY = SYNC_PREFIX + 'sheet';
             const SYNC_QUEUE_KEY = SYNC_PREFIX + 'queue';
             const SYNC_LAST_KEY = SYNC_PREFIX + 'last';
+            // رابط الشيت الجاهز داخل التطبيق: لا يفيد وحده، كل طلب يحتاج كلمة سر أو كود ربط
+            const BUILTIN_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz2Zb_Xo-OYC_YBpQZE41LU48l0-h6UamfX3f1Ly8EGcy27KMAqkFzCOpFy53HOnJU0/exec';
+            const MIN_PASSWORD_LENGTH = 8;
             const SYNC_BATCH = 100;
             const SYNC_TIMEOUT_MS = 40000;
             let syncUrl = '';
             let syncToken = '';
             let syncSheet = '';
+            let syncHasPassword = null; // null = غير معروف
             let syncQueue = [];
             let syncBusy = false;
             let syncState = 'idle';
@@ -1669,6 +1863,19 @@
             const syncUrlInput = document.getElementById('syncUrlInput');
             const syncTokenInput = document.getElementById('syncTokenInput');
             const syncSheetInput = document.getElementById('syncSheetInput');
+            const syncPasswordLoginBox = document.getElementById('syncPasswordLoginBox');
+            const syncLoginPasswordInput = document.getElementById('syncLoginPasswordInput');
+            const syncLoginError = document.getElementById('syncLoginError');
+            const syncLoginBtn = document.getElementById('syncLoginBtn');
+            const syncManualBox = document.getElementById('syncManualBox');
+            const syncManualSummary = document.getElementById('syncManualSummary');
+            const syncPasswordBox = document.getElementById('syncPasswordBox');
+            const syncPasswordSummary = document.getElementById('syncPasswordSummary');
+            const syncPasswordHint = document.getElementById('syncPasswordHint');
+            const syncNewPasswordInput = document.getElementById('syncNewPasswordInput');
+            const syncNewPasswordInput2 = document.getElementById('syncNewPasswordInput2');
+            const syncPasswordMsg = document.getElementById('syncPasswordMsg');
+            const syncPasswordSaveBtn = document.getElementById('syncPasswordSaveBtn');
             const openSheetBtn = document.getElementById('openSheetBtn');
             const openSheetModalBtn = document.getElementById('openSheetModalBtn');
             const syncSetupError = document.getElementById('syncSetupError');
@@ -1810,8 +2017,9 @@
                     throw Object.assign(new Error('bad_response'), { code: 'bad_response' });
                 }
                 if (!data || data.ok !== true) {
-                    const code = data && data.error === 'bad_token' ? 'bad_token' : 'server';
-                    throw Object.assign(new Error(code), { code: code });
+                    const known = ['bad_token', 'bad_login', 'locked', 'weak_password', 'unknown_action'];
+                    const code = data && known.indexOf(data.error) !== -1 ? data.error : 'server';
+                    throw Object.assign(new Error(code), { code: code, data: data });
                 }
                 return data;
             }
@@ -1888,7 +2096,145 @@
                 syncActiveError.classList.add('hidden');
                 syncDisconnectArmed = false;
                 syncDisconnectBtn.textContent = 'فصل المزامنة';
+                renderSetupMode();
+                renderPasswordBox();
                 if (on) refreshSyncActiveInfo();
+            }
+
+            function builtinScriptUrl() {
+                return validSyncUrl(BUILTIN_SCRIPT_URL) ? BUILTIN_SCRIPT_URL : '';
+            }
+
+            // قبل الربط: الأفضل كلمة السر، والباركود/الرابط والكود في قسم مطوي
+            function renderSetupMode() {
+                const has = !!builtinScriptUrl();
+                syncPasswordLoginBox.classList.toggle('hidden', !has);
+                syncManualSummary.classList.toggle('hidden', !has);
+                if (!has) syncManualBox.open = true;
+                syncLoginError.classList.add('hidden');
+                updateSetupButtons();
+            }
+
+            function updateSetupButtons() {
+                // زر «حفظ وبدء المزامنة» يخص الربط اليدوي فقط
+                const show = !builtinScriptUrl() || syncManualBox.open;
+                syncSaveBtn.classList.toggle('hidden', !show);
+            }
+
+            function renderPasswordBox() {
+                syncPasswordMsg.classList.add('hidden');
+                if (syncHasPassword === true) {
+                    syncPasswordSummary.textContent = 'كلمة سر الربط (محفوظة)';
+                    syncPasswordHint.textContent = 'كلمة السر محفوظة. لو عايز تغيّرها اكتب الجديدة مرتين.';
+                    syncPasswordSaveBtn.textContent = 'تغيير كلمة السر';
+                } else {
+                    syncPasswordSummary.textContent = 'كلمة سر الربط';
+                    syncPasswordHint.textContent = 'اختر كلمة سر تربط بها أي موبايل جديد من غير باركود. اكتبها مرتين.';
+                    syncPasswordSaveBtn.textContent = 'حفظ كلمة السر';
+                }
+            }
+
+            async function refreshPasswordState() {
+                if (!syncConfigured() || syncAuthFailed) return;
+                try {
+                    const d = await syncRequest({ action: 'ping' });
+                    syncHasPassword = d.hasPassword === true ? true : (d.hasPassword === false ? false : null);
+                } catch (e) { return; }
+                if (syncConfigured()) renderPasswordBox();
+            }
+
+            function waitText(minutes) {
+                const m = Math.max(1, Number(minutes) || 60);
+                return m >= 60 ? Math.ceil(m / 60) + ' ساعة' : m + ' دقيقة';
+            }
+
+            function loginErrorMessage(err) {
+                const data = err.data || {};
+                if (err.code === 'bad_login') {
+                    const left = Number(data.attemptsLeft);
+                    return 'كلمة السر غير صحيحة.' + (left > 0 ? ' باقي ' + left + (left <= 2 ? ' محاولة.' : ' محاولات.') : '');
+                }
+                if (err.code === 'locked') return 'تم إيقاف المحاولة مؤقتاً. جرّب بعد ' + waitText(data.retryMinutes) + '، أو اربط بالباركود.';
+                if (err.code === 'bad_token' || err.code === 'unknown_action') return 'الربط بكلمة السر لسه مش متاح. اربط بالباركود مؤقتاً.';
+                return syncErrorMessage(err);
+            }
+
+            async function loginWithPassword() {
+                const url = builtinScriptUrl();
+                const pw = syncLoginPasswordInput.value.trim();
+                syncLoginError.classList.add('hidden');
+                if (!url) return;
+                if (!pw) {
+                    syncLoginError.textContent = 'اكتب كلمة السر أولاً.';
+                    syncLoginError.classList.remove('hidden');
+                    return;
+                }
+                syncLoginBtn.disabled = true;
+                syncLoginBtn.textContent = 'جاري الربط…';
+                try {
+                    const data = await syncRequest({ action: 'login', password: pw }, url, '');
+                    syncLoginPasswordInput.value = '';
+                    if (typeof data.token !== 'string' || !data.token) {
+                        throw Object.assign(new Error('server'), { code: 'server' });
+                    }
+                    const result = await applySyncCredentials(url, data.token, {
+                        silent: true,
+                        successToast: 'تم الربط بنجاح',
+                        sheet: typeof data.sheet === 'string' ? data.sheet : ''
+                    });
+                    if (!result.ok) {
+                        syncLoginError.textContent = syncErrorMessage(result.error || {});
+                        syncLoginError.classList.remove('hidden');
+                        return;
+                    }
+                    syncHasPassword = true;
+                    // نعرض استرجاع العمليات من الشيت
+                    await restoreFromSheet({ afterLogin: true });
+                } catch (err) {
+                    syncLoginError.textContent = loginErrorMessage(err);
+                    syncLoginError.classList.remove('hidden');
+                } finally {
+                    syncLoginBtn.disabled = false;
+                    syncLoginBtn.textContent = 'اربط بكلمة السر';
+                }
+            }
+
+            async function saveSyncPassword() {
+                const a = syncNewPasswordInput.value.trim();
+                const b = syncNewPasswordInput2.value.trim();
+                const say = (text, ok) => {
+                    syncPasswordMsg.textContent = text;
+                    syncPasswordMsg.className = 'text-xs font-bold mt-2 ' + (ok ? 'text-emerald-600' : 'text-rose-600');
+                };
+                if (!a || !b) return say('اكتب كلمة السر مرتين.', false);
+                if (a !== b) return say('كلمتا السر غير متطابقتين.', false);
+                if (Array.from(a).length < MIN_PASSWORD_LENGTH) return say('كلمة السر لازم تكون ' + MIN_PASSWORD_LENGTH + ' حروف أو أرقام على الأقل.', false);
+                syncPasswordSaveBtn.disabled = true;
+                const oldLabel = syncPasswordSaveBtn.textContent;
+                syncPasswordSaveBtn.textContent = 'جاري الحفظ…';
+                try {
+                    await syncRequest({ action: 'setPassword', password: a });
+                    syncNewPasswordInput.value = '';
+                    syncNewPasswordInput2.value = '';
+                    syncHasPassword = true;
+                    renderPasswordBox();
+                    say('تم حفظ كلمة السر. استخدمها لربط أي موبايل جديد.', true);
+                    showToast('تم حفظ كلمة السر');
+                } catch (err) {
+                    syncPasswordSaveBtn.textContent = oldLabel;
+                    if (err.code === 'weak_password') say('كلمة السر سهلة التخمين. اختر كلمة أطول أو أصعب.', false);
+                    else if (err.code === 'unknown_action') say('الشيت محتاج تحديث قبل ما تقدر تختار كلمة سر.', false);
+                    else if (err.code === 'bad_token') { syncAuthFailed = true; setSyncState('auth'); say('كود الربط غير صالح. اربط من جديد الأول.', false); }
+                    else say(syncErrorMessage(err), false);
+                } finally {
+                    syncPasswordSaveBtn.disabled = false;
+                    renderPasswordBox2();
+                }
+            }
+
+            function renderPasswordBox2() {
+                // نحدّث نص الزر فقط ونترك الرسالة ظاهرة
+                syncPasswordSaveBtn.textContent = syncHasPassword === true ? 'تغيير كلمة السر' : 'حفظ كلمة السر';
             }
 
             function openSyncModal() {
@@ -1897,6 +2243,8 @@
                     syncUrlInput.value = syncUrl;
                     syncTokenInput.value = '';
                     syncSheetInput.value = validSheetUrl(syncSheet) ? syncSheet : '';
+                    syncManualBox.open = true;
+                    renderSetupMode();
                     syncSetupView.classList.remove('hidden');
                     syncSetupButtons.classList.remove('hidden');
                     syncActiveView.classList.add('hidden');
@@ -1910,8 +2258,15 @@
                         syncSheetInput.value = '';
                     }
                 }
+                syncLoginPasswordInput.value = '';
+                syncNewPasswordInput.value = '';
+                syncNewPasswordInput2.value = '';
+                syncPasswordBox.open = false;
+                if (!syncConfigured()) syncManualBox.open = false;
+                updateSetupButtons();
                 syncModal.classList.remove('hidden');
                 syncModal.classList.add('flex');
+                refreshPasswordState();
             }
 
             function closeSyncModal() {
@@ -2048,7 +2403,9 @@
                 return true;
             }
 
-            async function restoreFromSheet() {
+            async function restoreFromSheet(opts) {
+                opts = opts || {};
+                const afterLogin = !!opts.afterLogin;
                 syncActiveError.classList.add('hidden');
                 syncRestoreBtn.disabled = true;
                 const oldText = syncRestoreBtn.textContent;
@@ -2057,8 +2414,12 @@
                 try {
                     data = await syncRequest({ action: 'list' });
                 } catch (err) {
-                    syncActiveError.textContent = syncErrorMessage(err);
-                    syncActiveError.classList.remove('hidden');
+                    if (afterLogin) {
+                        showToast('تم الربط، لكن تعذر تحميل العمليات. جرّب «استرجاع من الشيت» بعد قليل');
+                    } else {
+                        syncActiveError.textContent = syncErrorMessage(err);
+                        syncActiveError.classList.remove('hidden');
+                    }
                     if (err.code === 'bad_token') { syncAuthFailed = true; setSyncState('auth'); }
                     return;
                 } finally {
@@ -2071,8 +2432,12 @@
                     if (tx) valid.push(tx);
                 });
                 if (valid.length === 0) {
-                    syncActiveError.textContent = 'لا توجد عمليات في الشيت بعد.';
-                    syncActiveError.classList.remove('hidden');
+                    if (afterLogin) {
+                        showToast('تم الربط. لا توجد عمليات في الشيت بعد');
+                    } else {
+                        syncActiveError.textContent = 'لا توجد عمليات في الشيت بعد.';
+                        syncActiveError.classList.remove('hidden');
+                    }
                     return;
                 }
                 closeSyncModal();
@@ -2113,6 +2478,12 @@
             syncOpenBtn.addEventListener('click', openSyncModal);
             syncStatusEl.addEventListener('click', () => { if (syncState === 'auth') openSyncModal(); });
             syncSaveBtn.addEventListener('click', connectSync);
+            syncLoginBtn.addEventListener('click', loginWithPassword);
+            syncLoginPasswordInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); loginWithPassword(); }
+            });
+            syncManualBox.addEventListener('toggle', updateSetupButtons);
+            syncPasswordSaveBtn.addEventListener('click', saveSyncPassword);
             syncCancelBtn.addEventListener('click', closeSyncModal);
             syncCloseBtn.addEventListener('click', closeSyncModal);
             syncRestoreBtn.addEventListener('click', restoreFromSheet);
