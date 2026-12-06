@@ -56,6 +56,23 @@
                     <p class="flex-1">للتثبيت: دوس على زرار المشاركة وبعدين «إضافة إلى الشاشة الرئيسية»</p>
                     <button id="iosInstallHintDismiss" type="button" class="shrink-0 text-slate-400 hover:text-slate-700 font-bold px-1" aria-label="إخفاء">إخفاء</button>
                 </div>
+
+                <!-- أزرار النسخ الاحتياطي والتصدير -->
+                <div id="dataToolsRow" class="mt-3 grid grid-cols-3 gap-2" aria-label="النسخ الاحتياطي والتصدير">
+                    <button id="backupBtn" type="button" class="data-tool-btn flex items-center justify-center gap-1.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-[11px] sm:text-xs font-bold py-2 px-1 rounded-xl shadow-xs transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 4v12m0 0l-4-4m4 4l4-4" /></svg>
+                        <span>نسخة احتياطية</span>
+                    </button>
+                    <button id="restoreBtn" type="button" class="flex items-center justify-center gap-1.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-[11px] sm:text-xs font-bold py-2 px-1 rounded-xl shadow-xs transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 16V4m0 0L8 8m4-4l4 4" /></svg>
+                        <span>استرجاع نسخة</span>
+                    </button>
+                    <button id="exportExcelBtn" type="button" class="data-tool-btn flex items-center justify-center gap-1.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-[11px] sm:text-xs font-bold py-2 px-1 rounded-xl shadow-xs transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6m3 6V7m3 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                        <span>تصدير لإكسل</span>
+                    </button>
+                    <input id="restoreFileInput" type="file" accept=".json,application/json,text/plain" class="hidden">
+                </div>
             </header>
 
             <!-- قسم الملخص المالي -->
@@ -369,8 +386,32 @@
         </div>
     </div>
 
+    <!-- نافذة اختيار طريقة استرجاع النسخة -->
+    <div id="restoreModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs" role="dialog" aria-modal="true">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 16V4m0 0L8 8m4-4l4 4" />
+                </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900 mb-2">استرجاع النسخة الاحتياطية</h3>
+            <p id="restoreModalText" class="text-sm text-slate-500 mb-6">وجدنا عمليات في هذه النسخة. كيف تريد استرجاعها؟</p>
+            <div class="flex flex-col gap-3">
+                <button id="restoreMergeBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-white bg-slate-900 hover:bg-slate-700 transition-all">
+                    إضافة للبيانات الحالية
+                </button>
+                <button id="restoreReplaceBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all">
+                    استبدال البيانات الحالية
+                </button>
+                <button id="restoreCancelBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- إشعار منبثق بسيط (Toast) -->
-    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl shadow-xl transition-all whitespace-nowrap">
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl shadow-xl transition-all text-center w-max max-w-[92vw]">
         تم الحفظ بنجاح
     </div>
 
@@ -579,6 +620,7 @@
                 } else {
                     clearAllBtn.classList.add('hidden');
                 }
+                if (typeof refreshDataToolsState === 'function') refreshDataToolsState();
             }
 
             function renderTransactions() {
@@ -1170,6 +1212,343 @@
                     closeClearModal();
                 }
             });
+
+
+            /* ==================== النسخ الاحتياطي والاسترجاع والتصدير ==================== */
+            const backupBtn = document.getElementById('backupBtn');
+            const restoreBtn = document.getElementById('restoreBtn');
+            const exportExcelBtn = document.getElementById('exportExcelBtn');
+            const restoreFileInput = document.getElementById('restoreFileInput');
+            const restoreModal = document.getElementById('restoreModal');
+            const restoreModalText = document.getElementById('restoreModalText');
+            const restoreMergeBtn = document.getElementById('restoreMergeBtn');
+            const restoreReplaceBtn = document.getElementById('restoreReplaceBtn');
+            const restoreCancelBtn = document.getElementById('restoreCancelBtn');
+            const BACKUP_APP_ID = 'masarefy';
+            let pendingRestore = null;
+
+            function countText(n) {
+                if (n === 1) return 'عملية واحدة';
+                if (n === 2) return 'عمليتان';
+                if (n >= 3 && n <= 10) return n + ' عمليات';
+                return n + ' عملية';
+            }
+
+            function refreshDataToolsState() {
+                const empty = transactions.length === 0;
+                document.querySelectorAll('.data-tool-btn').forEach((btn) => {
+                    btn.classList.toggle('opacity-50', empty);
+                    btn.setAttribute('data-empty', empty ? '1' : '0');
+                });
+            }
+
+            function isTouchDevice() {
+                try {
+                    return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+                        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function downloadBlob(blob, fileName) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                }, 4000);
+            }
+
+            // مشاركة الملف (واتساب/درايف...) على الموبايل، وإلا تنزيل مباشر
+            async function shareOrDownload(blob, fileName, mimeCandidates) {
+                if (isTouchDevice() && navigator.share && navigator.canShare) {
+                    for (const mime of mimeCandidates) {
+                        try {
+                            const file = new File([blob], fileName, { type: mime });
+                            if (navigator.canShare({ files: [file] })) {
+                                await navigator.share({ files: [file], title: fileName });
+                                return 'shared';
+                            }
+                        } catch (err) {
+                            if (err && err.name === 'AbortError') return 'cancelled';
+                        }
+                    }
+                }
+                downloadBlob(blob, fileName);
+                return 'downloaded';
+            }
+
+            function datePart() {
+                return getTodayDateString();
+            }
+
+            async function createBackup() {
+                if (transactions.length === 0) {
+                    showToast('لا توجد عمليات لحفظها بعد');
+                    return;
+                }
+                try {
+                    const payload = {
+                        app: BACKUP_APP_ID,
+                        version: 1,
+                        createdAt: new Date().toISOString(),
+                        count: transactions.length,
+                        transactions: transactions
+                    };
+                    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+                    const fileName = 'مصاريفي-نسخة-احتياطية-' + datePart() + '.json';
+                    const result = await shareOrDownload(blob, fileName, ['application/json', 'text/plain']);
+                    if (result === 'cancelled') return;
+                    showToast(result === 'shared' ? 'تم تجهيز النسخة الاحتياطية' : 'تم حفظ النسخة الاحتياطية');
+                } catch (err) {
+                    showToast('تعذر إنشاء النسخة الاحتياطية');
+                }
+            }
+
+            /* ---- التحقق من ملف النسخة ---- */
+            function sanitizeTransaction(raw) {
+                if (!raw || typeof raw !== 'object') return null;
+                const type = raw.type === 'income' ? 'income' : (raw.type === 'expense' ? 'expense' : null);
+                const amount = typeof raw.amount === 'string' ? Number(raw.amount) : raw.amount;
+                if (!type || typeof amount !== 'number' || !isFinite(amount) || amount < 0) return null;
+                const title = typeof raw.title === 'string' ? raw.title : '';
+                const date = typeof raw.date === 'string' ? raw.date : '';
+                if (!title && !raw.audioData) return null;
+                const audio = (typeof raw.audioData === 'string' && raw.audioData.startsWith('data:')) ? raw.audioData : null;
+                const id = (typeof raw.id === 'string' || typeof raw.id === 'number') && String(raw.id)
+                    ? String(raw.id)
+                    : Date.now().toString() + Math.random().toString(36).slice(2, 6);
+                return {
+                    id: id,
+                    type: type,
+                    amount: amount,
+                    title: title,
+                    date: date,
+                    method: typeof raw.method === 'string' ? raw.method : '',
+                    audioData: audio
+                };
+            }
+
+            function parseBackupText(text) {
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch (e) {
+                    return null;
+                }
+                let list = null;
+                if (Array.isArray(data)) {
+                    list = data;
+                } else if (data && typeof data === 'object' && data.app === BACKUP_APP_ID && Array.isArray(data.transactions)) {
+                    list = data.transactions;
+                }
+                if (!list) return null;
+                const valid = [];
+                for (const raw of list) {
+                    const tx = sanitizeTransaction(raw);
+                    if (tx) valid.push(tx);
+                }
+                if (valid.length === 0) return null;
+                return valid;
+            }
+
+            function sameFields(a, b) {
+                return a.type === b.type && a.amount === b.amount && a.title === b.title &&
+                    a.date === b.date && a.method === b.method;
+            }
+
+            function sortByDateDesc(list) {
+                return list
+                    .map((item, index) => ({ item, index }))
+                    .sort((x, y) => {
+                        const dx = x.item.date || '';
+                        const dy = y.item.date || '';
+                        if (dx < dy) return 1;
+                        if (dx > dy) return -1;
+                        return x.index - y.index;
+                    })
+                    .map((o) => o.item);
+            }
+
+            function openRestoreModal() {
+                restoreModal.classList.remove('hidden');
+                restoreModal.classList.add('flex');
+            }
+
+            function closeRestoreModal() {
+                restoreModal.classList.add('hidden');
+                restoreModal.classList.remove('flex');
+                pendingRestore = null;
+            }
+
+            function applyRestore(mode) {
+                const incoming = pendingRestore;
+                if (!incoming) return;
+                stopActivePlayback();
+                let added = 0;
+                let skipped = 0;
+                if (mode === 'replace') {
+                    transactions = incoming.slice();
+                    added = incoming.length;
+                } else {
+                    const merged = transactions.slice();
+                    for (const tx of incoming) {
+                        const dup = merged.some((cur) => cur.id === tx.id || sameFields(cur, tx));
+                        if (dup) {
+                            skipped++;
+                        } else {
+                            merged.push(tx);
+                            added++;
+                        }
+                    }
+                    transactions = sortByDateDesc(merged);
+                }
+                saveTransactions();
+                updateUI();
+                closeRestoreModal();
+                if (mode === 'merge' && added === 0) {
+                    showToast('كل العمليات موجودة بالفعل');
+                } else if (mode === 'merge' && skipped > 0) {
+                    showToast('تم استرجاع ' + countText(added) + ' وتخطي ' + skipped + ' مكررة');
+                } else {
+                    showToast('تم استرجاع ' + countText(added));
+                }
+            }
+
+            async function handleRestoreFile(file) {
+                if (!file) return;
+                let text = '';
+                try {
+                    text = await file.text();
+                } catch (e) {
+                    showToast('تعذر قراءة هذا الملف');
+                    return;
+                }
+                const valid = parseBackupText(text);
+                if (!valid) {
+                    showToast('هذا الملف ليس نسخة احتياطية من مصاريفي');
+                    return;
+                }
+                pendingRestore = valid;
+                if (transactions.length === 0) {
+                    applyRestore('replace');
+                    return;
+                }
+                restoreModalText.textContent = 'وجدنا ' + countText(valid.length) + ' في هذه النسخة. كيف تريد استرجاعها؟';
+                openRestoreModal();
+            }
+
+            /* ---- التصدير إلى إكسل ---- */
+            let xlsxLoading = null;
+            function loadXlsxLib() {
+                if (window.XLSX) return Promise.resolve(window.XLSX);
+                if (xlsxLoading) return xlsxLoading;
+                xlsxLoading = new Promise((resolve, reject) => {
+                    const sc = document.createElement('script');
+                    sc.src = 'vendor/xlsx.mini.min.js';
+                    sc.onload = () => (window.XLSX ? resolve(window.XLSX) : reject(new Error('xlsx')));
+                    sc.onerror = () => {
+                        xlsxLoading = null;
+                        reject(new Error('xlsx'));
+                    };
+                    document.head.appendChild(sc);
+                });
+                return xlsxLoading;
+            }
+
+            // رقم التاريخ في إكسل (عدد الأيام منذ 1900) بدون أي إزاحة توقيت
+            function toExcelDate(value) {
+                if (!value) return null;
+                let y, m, day;
+                if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                    [y, m, day] = value.split('-').map(Number);
+                } else {
+                    const t = new Date(value);
+                    if (isNaN(t.getTime())) return null;
+                    y = t.getFullYear(); m = t.getMonth() + 1; day = t.getDate();
+                }
+                return Math.round(Date.UTC(y, m - 1, day) / 86400000) + 25569;
+            }
+
+            async function exportToExcel() {
+                if (transactions.length === 0) {
+                    showToast('لا توجد عمليات لتصديرها بعد');
+                    return;
+                }
+                try {
+                    const XLSX = await loadXlsxLib();
+                    const rows = sortByDateDesc(transactions);
+                    const header = ['التاريخ', 'النوع', 'المبلغ', 'الوصف / البند', 'طريقة الدفع'];
+                    const aoa = [header];
+                    let income = 0;
+                    let expense = 0;
+                    for (const tx of rows) {
+                        const isIncome = tx.type === 'income';
+                        if (isIncome) income += tx.amount; else expense += tx.amount;
+                        const serial = toExcelDate(tx.date);
+                        aoa.push([
+                            serial !== null ? serial : (tx.date || ''),
+                            isIncome ? 'دخل' : 'مصروف',
+                            tx.amount,
+                            tx.title || '',
+                            tx.method || ''
+                        ]);
+                    }
+                    aoa.push([]);
+                    aoa.push(['إجمالي الدخل', '', income, '', '']);
+                    aoa.push(['إجمالي المصروفات', '', expense, '', '']);
+                    aoa.push(['الصافي', '', income - expense, '', '']);
+                    const ws = XLSX.utils.aoa_to_sheet(aoa);
+                    for (let r = 1; r <= rows.length; r++) {
+                        const dc = ws[XLSX.utils.encode_cell({ r: r, c: 0 })];
+                        if (dc && dc.t === 'n') dc.z = 'yyyy-mm-dd';
+                    }
+                    ws['!cols'] = [{ wch: 14 }, { wch: 10 }, { wch: 14 }, { wch: 34 }, { wch: 16 }];
+                    ws['!views'] = [{ RTL: true }];
+                    const wb = XLSX.utils.book_new();
+                    wb.Workbook = { Views: [{ RTL: true }] };
+                    XLSX.utils.book_append_sheet(wb, ws, 'العمليات');
+                    const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                    const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                    downloadBlob(blob, 'مصاريفي-' + datePart() + '.xlsx');
+                    showToast('تم تجهيز ملف إكسل');
+                } catch (err) {
+                    showToast('تعذر تجهيز ملف إكسل، حاول مرة أخرى');
+                }
+            }
+
+            backupBtn.addEventListener('click', createBackup);
+            exportExcelBtn.addEventListener('click', exportToExcel);
+            restoreBtn.addEventListener('click', () => {
+                restoreFileInput.value = '';
+                restoreFileInput.click();
+            });
+            restoreFileInput.addEventListener('change', () => {
+                const file = restoreFileInput.files && restoreFileInput.files[0];
+                handleRestoreFile(file);
+            });
+            restoreMergeBtn.addEventListener('click', () => applyRestore('merge'));
+            restoreReplaceBtn.addEventListener('click', () => applyRestore('replace'));
+            restoreCancelBtn.addEventListener('click', closeRestoreModal);
+            restoreModal.addEventListener('click', (e) => {
+                if (e.target === restoreModal) closeRestoreModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !restoreModal.classList.contains('hidden')) closeRestoreModal();
+            });
+
+            // طلب حفظ دائم للبيانات بهدوء (بدون أي رسالة)
+            try {
+                if (navigator.storage && navigator.storage.persist) {
+                    navigator.storage.persist().catch(() => {});
+                }
+            } catch (e) {}
 
             // تشغيل التطبيق
             loadTransactions();
