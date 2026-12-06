@@ -1,4 +1,4 @@
-const CACHE_NAME = 'masarefy-preview-v5';
+const CACHE_NAME = 'masarefy-preview-v6';
 const URLS_TO_CACHE = [
   './',
   './index.html',
@@ -30,6 +30,11 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // طلبات مزامنة الشيت لا تُخزَّن أبداً
+  try {
+    const host = new URL(event.request.url).hostname;
+    if (host === 'script.google.com' || host.endsWith('.googleusercontent.com')) return;
+  } catch (e) {}
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

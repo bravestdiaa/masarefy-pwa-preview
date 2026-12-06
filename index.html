@@ -73,6 +73,18 @@
                     </button>
                     <input id="restoreFileInput" type="file" accept=".json,application/json,text/plain" class="hidden">
                 </div>
+
+                <!-- المزامنة مع جوجل شيتس -->
+                <div id="syncRow" class="mt-2 flex items-center justify-between gap-2">
+                    <button id="syncOpenBtn" type="button" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-slate-500 hover:text-slate-800 px-1 py-1 rounded-lg transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
+                        <span>المزامنة مع جوجل شيتس</span>
+                    </button>
+                    <span id="syncStatus" class="hidden items-center gap-1.5 text-[11px] font-semibold text-slate-500" aria-live="polite">
+                        <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                        <span id="syncStatusText"></span>
+                    </span>
+                </div>
             </header>
 
             <!-- قسم الملخص المالي -->
@@ -394,7 +406,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 16V4m0 0L8 8m4-4l4 4" />
                 </svg>
             </div>
-            <h3 class="text-lg font-extrabold text-slate-900 mb-2">استرجاع النسخة الاحتياطية</h3>
+            <h3 id="restoreModalTitle" class="text-lg font-extrabold text-slate-900 mb-2">استرجاع النسخة الاحتياطية</h3>
             <p id="restoreModalText" class="text-sm text-slate-500 mb-6">وجدنا عمليات في هذه النسخة. كيف تريد استرجاعها؟</p>
             <div class="flex flex-col gap-3">
                 <button id="restoreMergeBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-white bg-slate-900 hover:bg-slate-700 transition-all">
@@ -406,6 +418,50 @@
                 <button id="restoreCancelBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">
                     إلغاء
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة المزامنة مع جوجل شيتس -->
+    <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl text-center my-auto">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900 mb-2">المزامنة مع جوجل شيتس</h3>
+
+            <!-- قبل الربط -->
+            <div id="syncSetupView">
+                <p class="text-sm text-slate-500 mb-4">كل عملية تسجلها تُحفظ تلقائياً في جدول على حسابك في جوجل، وتقدر تسترجعها منه في أي وقت.</p>
+                <div class="text-right mb-3">
+                    <label for="syncUrlInput" class="block text-xs font-bold text-slate-600 mb-1.5">رابط الشيت</label>
+                    <input id="syncUrlInput" type="url" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/..." class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-left text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-slate-400 focus:bg-white">
+                </div>
+                <div class="text-right mb-3">
+                    <label for="syncTokenInput" class="block text-xs font-bold text-slate-600 mb-1.5">كود الربط</label>
+                    <input id="syncTokenInput" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-left text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-slate-400 focus:bg-white">
+                </div>
+                <p id="syncSetupError" class="hidden text-xs font-bold text-rose-600 mb-3"></p>
+            </div>
+
+            <!-- بعد الربط -->
+            <div id="syncActiveView" class="hidden">
+                <p class="text-sm text-slate-500 mb-1">المزامنة تعمل. كل إضافة أو حذف يُحفظ في الشيت تلقائياً.</p>
+                <p id="syncActiveInfo" class="text-xs font-semibold text-slate-400 mb-4"></p>
+                <p id="syncActiveError" class="hidden text-xs font-bold text-rose-600 mb-3"></p>
+            </div>
+
+            <p class="text-xs text-slate-400 bg-slate-50 rounded-xl px-3 py-2 mb-5 leading-relaxed">التسجيلات الصوتية لا تُرفع للشيت، وتبقى على الموبايل وفي ملف النسخة الاحتياطية.</p>
+
+            <div id="syncSetupButtons" class="flex flex-col gap-3">
+                <button id="syncSaveBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-white bg-slate-900 hover:bg-slate-700 transition-all">حفظ وبدء المزامنة</button>
+                <button id="syncCancelBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">إلغاء</button>
+            </div>
+            <div id="syncActiveButtons" class="hidden flex flex-col gap-3">
+                <button id="syncRestoreBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-white bg-slate-900 hover:bg-slate-700 transition-all">استرجاع من الشيت</button>
+                <button id="syncNowBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all">حفظ الآن</button>
+                <button id="syncDisconnectBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all">فصل المزامنة</button>
+                <button id="syncCloseBtn" type="button" class="w-full py-2 px-4 rounded-2xl text-sm font-bold text-slate-400 hover:text-slate-600 transition-all">إغلاق</button>
             </div>
         </div>
     </div>
@@ -1065,6 +1121,7 @@
 
                 transactions.unshift(newTransaction);
                 saveTransactions();
+                syncEnqueue({ kind: 'upsert', tx: newTransaction });
                 updateUI();
                 closeWizard();
 
@@ -1077,6 +1134,7 @@
                 }
                 transactions = transactions.filter((item) => item.id !== id);
                 saveTransactions();
+                syncEnqueue({ kind: 'delete', id: id });
                 updateUI();
                 showToast('تم حذف العملية');
             }
@@ -1199,6 +1257,7 @@
 
             confirmClearBtn.addEventListener('click', () => {
                 stopActivePlayback();
+                transactions.forEach((t) => syncEnqueue({ kind: 'delete', id: t.id }));
                 transactions = [];
                 saveTransactions();
                 updateUI();
@@ -1226,6 +1285,7 @@
             const restoreCancelBtn = document.getElementById('restoreCancelBtn');
             const BACKUP_APP_ID = 'masarefy';
             let pendingRestore = null;
+            let pendingRestoreSource = 'file';
 
             function countText(n) {
                 if (n === 1) return 'عملية واحدة';
@@ -1385,16 +1445,23 @@
                 restoreModal.classList.add('hidden');
                 restoreModal.classList.remove('flex');
                 pendingRestore = null;
+                pendingRestoreSource = 'file';
             }
 
             function applyRestore(mode) {
                 const incoming = pendingRestore;
+                const source = pendingRestoreSource;
                 if (!incoming) return;
                 stopActivePlayback();
+                const before = transactions.slice();
                 let added = 0;
                 let skipped = 0;
                 if (mode === 'replace') {
-                    transactions = incoming.slice();
+                    transactions = incoming.map((tx) => {
+                        if (tx.audioData) return tx;
+                        const old = before.find((cur) => cur.id === tx.id && cur.audioData);
+                        return old ? Object.assign({}, tx, { audioData: old.audioData }) : tx;
+                    });
                     added = incoming.length;
                 } else {
                     const merged = transactions.slice();
@@ -1412,6 +1479,15 @@
                 saveTransactions();
                 updateUI();
                 closeRestoreModal();
+                if (source !== 'sheet') {
+                    // ما تغيّر في الجهاز يُحفظ أيضاً في الشيت
+                    const keepIds = new Set(transactions.map((t) => t.id));
+                    before.forEach((t) => { if (!keepIds.has(t.id)) syncEnqueue({ kind: 'delete', id: t.id }); });
+                    const beforeIds = new Set(before.map((t) => t.id));
+                    transactions.forEach((t) => {
+                        if (mode === 'replace' || !beforeIds.has(t.id)) syncEnqueue({ kind: 'upsert', tx: t });
+                    });
+                }
                 if (mode === 'merge' && added === 0) {
                     showToast('كل العمليات موجودة بالفعل');
                 } else if (mode === 'merge' && skipped > 0) {
@@ -1436,10 +1512,12 @@
                     return;
                 }
                 pendingRestore = valid;
+                pendingRestoreSource = 'file';
                 if (transactions.length === 0) {
                     applyRestore('replace');
                     return;
                 }
+                document.getElementById('restoreModalTitle').textContent = 'استرجاع النسخة الاحتياطية';
                 restoreModalText.textContent = 'وجدنا ' + countText(valid.length) + ' في هذه النسخة. كيف تريد استرجاعها؟';
                 openRestoreModal();
             }
@@ -1550,9 +1628,393 @@
                 }
             } catch (e) {}
 
+
+            /* ==================== المزامنة مع جوجل شيتس ==================== */
+            const SYNC_PREFIX = 'masarefy-preview:sync_';
+            const SYNC_URL_KEY = SYNC_PREFIX + 'url';
+            const SYNC_TOKEN_KEY = SYNC_PREFIX + 'token';
+            const SYNC_QUEUE_KEY = SYNC_PREFIX + 'queue';
+            const SYNC_LAST_KEY = SYNC_PREFIX + 'last';
+            const SYNC_BATCH = 100;
+            const SYNC_TIMEOUT_MS = 40000;
+            let syncUrl = '';
+            let syncToken = '';
+            let syncQueue = [];
+            let syncBusy = false;
+            let syncState = 'idle';
+            let syncAuthFailed = false;
+            let syncDisconnectArmed = false;
+
+            const syncOpenBtn = document.getElementById('syncOpenBtn');
+            const syncStatusEl = document.getElementById('syncStatus');
+            const syncDotEl = document.getElementById('syncDot');
+            const syncStatusTextEl = document.getElementById('syncStatusText');
+            const syncModal = document.getElementById('syncModal');
+            const syncSetupView = document.getElementById('syncSetupView');
+            const syncActiveView = document.getElementById('syncActiveView');
+            const syncSetupButtons = document.getElementById('syncSetupButtons');
+            const syncActiveButtons = document.getElementById('syncActiveButtons');
+            const syncUrlInput = document.getElementById('syncUrlInput');
+            const syncTokenInput = document.getElementById('syncTokenInput');
+            const syncSetupError = document.getElementById('syncSetupError');
+            const syncActiveError = document.getElementById('syncActiveError');
+            const syncActiveInfo = document.getElementById('syncActiveInfo');
+            const syncSaveBtn = document.getElementById('syncSaveBtn');
+            const syncCancelBtn = document.getElementById('syncCancelBtn');
+            const syncRestoreBtn = document.getElementById('syncRestoreBtn');
+            const syncNowBtn = document.getElementById('syncNowBtn');
+            const syncDisconnectBtn = document.getElementById('syncDisconnectBtn');
+            const syncCloseBtn = document.getElementById('syncCloseBtn');
+
+            function syncConfigured() {
+                return !!(syncUrl && syncToken);
+            }
+
+            function loadSyncConfig() {
+                try {
+                    syncUrl = localStorage.getItem(SYNC_URL_KEY) || '';
+                    syncToken = localStorage.getItem(SYNC_TOKEN_KEY) || '';
+                    const q = JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || '[]');
+                    syncQueue = Array.isArray(q) ? q : [];
+                } catch (e) {
+                    syncQueue = [];
+                }
+            }
+
+            function persistSyncQueue() {
+                try {
+                    localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(syncQueue));
+                } catch (e) {}
+            }
+
+            function stripAudio(tx) {
+                return { id: tx.id, type: tx.type, amount: tx.amount, title: tx.title, date: tx.date, method: tx.method || '' };
+            }
+
+            function opId(op) {
+                return op.kind === 'upsert' ? op.tx.id : op.id;
+            }
+
+            function syncEnqueue(op) {
+                if (!syncConfigured()) return;
+                const id = opId(op);
+                syncQueue = syncQueue.filter((o) => opId(o) !== id);
+                syncQueue.push(op.kind === 'upsert' ? { kind: 'upsert', tx: stripAudio(op.tx) } : { kind: 'delete', id: id });
+                persistSyncQueue();
+                syncFlush();
+            }
+
+            function setSyncState(state) {
+                syncState = state;
+                if (!syncConfigured()) {
+                    syncStatusEl.classList.add('hidden');
+                    syncStatusEl.classList.remove('flex');
+                    return;
+                }
+                const pending = syncQueue.length;
+                const map = {
+                    saved: ['bg-emerald-500', 'text-slate-500', 'تم الحفظ في الشيت'],
+                    sending: ['bg-amber-400', 'text-slate-500', 'جاري الحفظ في الشيت…'],
+                    offline: ['bg-amber-400', 'text-amber-700', 'في انتظار النت' + (pending ? ' (' + pending + ')' : '')],
+                    error: ['bg-amber-400', 'text-amber-700', 'تعذر الحفظ في الشيت، سنحاول لاحقاً'],
+                    auth: ['bg-rose-500', 'text-rose-600', 'كود الربط غير صالح، اضغط للتعديل']
+                };
+                const m = map[state] || map.saved;
+                syncDotEl.className = 'w-1.5 h-1.5 rounded-full ' + m[0];
+                syncStatusEl.className = 'flex items-center gap-1.5 text-[11px] font-semibold ' + m[1];
+                syncStatusTextEl.textContent = m[2];
+                refreshSyncActiveInfo();
+            }
+
+            function refreshSyncActiveInfo() {
+                if (!syncConfigured()) return;
+                let last = '';
+                try { last = localStorage.getItem(SYNC_LAST_KEY) || ''; } catch (e) {}
+                const parts = [];
+                if (syncQueue.length > 0) parts.push('بانتظار الحفظ: ' + countText(syncQueue.length));
+                if (last) {
+                    try {
+                        parts.push('آخر حفظ: ' + new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(last)));
+                    } catch (e) {}
+                }
+                syncActiveInfo.textContent = parts.join(' • ');
+            }
+
+            // طلب إلى الشيت: نص عادي (بدون preflight) ويتبع التحويلات تلقائياً
+            async function syncRequest(payload, url, token) {
+                const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+                const timer = controller ? setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS) : null;
+                let res;
+                try {
+                    res = await fetch(url || syncUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(Object.assign({ token: token || syncToken }, payload)),
+                        redirect: 'follow',
+                        cache: 'no-store',
+                        credentials: 'omit',
+                        signal: controller ? controller.signal : undefined
+                    });
+                } catch (e) {
+                    throw Object.assign(new Error('network'), { code: 'network' });
+                } finally {
+                    if (timer) clearTimeout(timer);
+                }
+                let data = null;
+                try {
+                    data = await res.json();
+                } catch (e) {
+                    throw Object.assign(new Error('bad_response'), { code: 'bad_response' });
+                }
+                if (!data || data.ok !== true) {
+                    const code = data && data.error === 'bad_token' ? 'bad_token' : 'server';
+                    throw Object.assign(new Error(code), { code: code });
+                }
+                return data;
+            }
+
+            async function syncFlush() {
+                if (!syncConfigured() || syncBusy) return;
+                if (syncQueue.length === 0) {
+                    setSyncState(syncAuthFailed ? 'auth' : 'saved');
+                    return;
+                }
+                if (syncAuthFailed) {
+                    setSyncState('auth');
+                    return;
+                }
+                if (navigator.onLine === false) {
+                    setSyncState('offline');
+                    return;
+                }
+                syncBusy = true;
+                setSyncState('sending');
+                try {
+                    while (syncQueue.length > 0) {
+                        const batch = syncQueue.slice(0, SYNC_BATCH);
+                        await syncRequest({
+                            action: 'sync',
+                            upserts: batch.filter((o) => o.kind === 'upsert').map((o) => o.tx),
+                            deletes: batch.filter((o) => o.kind === 'delete').map((o) => o.id)
+                        });
+                        syncQueue = syncQueue.filter((o) => batch.indexOf(o) === -1);
+                        persistSyncQueue();
+                    }
+                    try { localStorage.setItem(SYNC_LAST_KEY, new Date().toISOString()); } catch (e) {}
+                    setSyncState('saved');
+                } catch (err) {
+                    if (err.code === 'bad_token') {
+                        syncAuthFailed = true;
+                        setSyncState('auth');
+                    } else if (err.code === 'network') {
+                        setSyncState(navigator.onLine === false ? 'offline' : 'error');
+                    } else {
+                        setSyncState('error');
+                    }
+                } finally {
+                    syncBusy = false;
+                }
+                // لو أُضيفت عمليات أثناء الإرسال
+                if (syncQueue.length > 0 && syncState === 'saved') syncFlush();
+            }
+
+            function syncErrorMessage(err) {
+                if (err.code === 'bad_token') return 'كود الربط غير صحيح. انسخه مرة أخرى كما هو.';
+                if (err.code === 'bad_response') return 'الرابط لا يرد كما هو متوقع. تأكد أن الشيت متاح للجميع وأن الرابط منسوخ كاملاً.';
+                if (err.code === 'network') return 'تعذر الوصول للشيت. تأكد من الرابط ومن اتصال النت.';
+                return 'حدث خطأ أثناء الاتصال بالشيت، حاول مرة أخرى.';
+            }
+
+            function validSyncUrl(value) {
+                try {
+                    const u = new URL(value);
+                    if (u.protocol === 'https:' && u.hostname === 'script.google.com' && /\/exec\/?$/.test(u.pathname)) return true;
+                    if (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) return true;
+                } catch (e) {}
+                return false;
+            }
+
+            /* ---- نافذة المزامنة ---- */
+            function renderSyncModal() {
+                const on = syncConfigured();
+                syncSetupView.classList.toggle('hidden', on);
+                syncSetupButtons.classList.toggle('hidden', on);
+                syncActiveView.classList.toggle('hidden', !on);
+                syncActiveButtons.classList.toggle('hidden', !on);
+                syncSetupError.classList.add('hidden');
+                syncActiveError.classList.add('hidden');
+                syncDisconnectArmed = false;
+                syncDisconnectBtn.textContent = 'فصل المزامنة';
+                if (on) refreshSyncActiveInfo();
+            }
+
+            function openSyncModal() {
+                if (syncConfigured() && syncAuthFailed) {
+                    // كود غير صالح: نعرض الإعداد من جديد لتعديل الكود
+                    syncUrlInput.value = syncUrl;
+                    syncTokenInput.value = '';
+                    syncSetupView.classList.remove('hidden');
+                    syncSetupButtons.classList.remove('hidden');
+                    syncActiveView.classList.add('hidden');
+                    syncActiveButtons.classList.add('hidden');
+                    syncSetupError.classList.add('hidden');
+                } else {
+                    renderSyncModal();
+                    if (!syncConfigured()) {
+                        syncUrlInput.value = '';
+                        syncTokenInput.value = '';
+                    }
+                }
+                syncModal.classList.remove('hidden');
+                syncModal.classList.add('flex');
+            }
+
+            function closeSyncModal() {
+                syncModal.classList.add('hidden');
+                syncModal.classList.remove('flex');
+            }
+
+            async function connectSync() {
+                const url = syncUrlInput.value.trim();
+                const token = syncTokenInput.value.trim();
+                syncSetupError.classList.add('hidden');
+                if (!url || !token) {
+                    syncSetupError.textContent = 'اكتب رابط الشيت وكود الربط أولاً.';
+                    syncSetupError.classList.remove('hidden');
+                    return;
+                }
+                if (!validSyncUrl(url)) {
+                    syncSetupError.textContent = 'رابط الشيت غير صحيح. انسخه كما هو من صفحة النشر، وينتهي بكلمة exec.';
+                    syncSetupError.classList.remove('hidden');
+                    return;
+                }
+                syncSaveBtn.disabled = true;
+                syncSaveBtn.textContent = 'جاري الاتصال…';
+                try {
+                    await syncRequest({ action: 'ping' }, url, token);
+                } catch (err) {
+                    syncSetupError.textContent = syncErrorMessage(err);
+                    syncSetupError.classList.remove('hidden');
+                    syncSaveBtn.disabled = false;
+                    syncSaveBtn.textContent = 'حفظ وبدء المزامنة';
+                    return;
+                }
+                syncSaveBtn.disabled = false;
+                syncSaveBtn.textContent = 'حفظ وبدء المزامنة';
+                const firstTime = !syncConfigured();
+                syncUrl = url;
+                syncToken = token;
+                syncAuthFailed = false;
+                try {
+                    localStorage.setItem(SYNC_URL_KEY, syncUrl);
+                    localStorage.setItem(SYNC_TOKEN_KEY, syncToken);
+                } catch (e) {}
+                // أول ربط: نرفع كل العمليات الموجودة (بدون الصوت)
+                syncQueue = transactions.map((t) => ({ kind: 'upsert', tx: stripAudio(t) }));
+                persistSyncQueue();
+                closeSyncModal();
+                showToast(firstTime ? 'تم ربط الشيت' : 'تم تحديث الربط');
+                setSyncState('sending');
+                syncFlush();
+            }
+
+            async function restoreFromSheet() {
+                syncActiveError.classList.add('hidden');
+                syncRestoreBtn.disabled = true;
+                const oldText = syncRestoreBtn.textContent;
+                syncRestoreBtn.textContent = 'جاري التحميل…';
+                let data;
+                try {
+                    data = await syncRequest({ action: 'list' });
+                } catch (err) {
+                    syncActiveError.textContent = syncErrorMessage(err);
+                    syncActiveError.classList.remove('hidden');
+                    if (err.code === 'bad_token') { syncAuthFailed = true; setSyncState('auth'); }
+                    return;
+                } finally {
+                    syncRestoreBtn.disabled = false;
+                    syncRestoreBtn.textContent = oldText;
+                }
+                const valid = [];
+                (Array.isArray(data.transactions) ? data.transactions : []).forEach((raw) => {
+                    const tx = sanitizeTransaction(raw);
+                    if (tx) valid.push(tx);
+                });
+                if (valid.length === 0) {
+                    syncActiveError.textContent = 'لا توجد عمليات في الشيت بعد.';
+                    syncActiveError.classList.remove('hidden');
+                    return;
+                }
+                closeSyncModal();
+                pendingRestore = valid;
+                pendingRestoreSource = 'sheet';
+                if (transactions.length === 0) {
+                    applyRestore('replace');
+                    return;
+                }
+                document.getElementById('restoreModalTitle').textContent = 'استرجاع من الشيت';
+                restoreModalText.textContent = 'وجدنا ' + countText(valid.length) + ' في الشيت. كيف تريد استرجاعها؟';
+                openRestoreModal();
+            }
+
+            function disconnectSync() {
+                if (!syncDisconnectArmed) {
+                    syncDisconnectArmed = true;
+                    syncDisconnectBtn.textContent = 'تأكيد فصل المزامنة؟';
+                    return;
+                }
+                syncUrl = '';
+                syncToken = '';
+                syncQueue = [];
+                syncAuthFailed = false;
+                try {
+                    localStorage.removeItem(SYNC_URL_KEY);
+                    localStorage.removeItem(SYNC_TOKEN_KEY);
+                    localStorage.removeItem(SYNC_QUEUE_KEY);
+                    localStorage.removeItem(SYNC_LAST_KEY);
+                } catch (e) {}
+                setSyncState('idle');
+                closeSyncModal();
+                showToast('تم فصل المزامنة. بياناتك باقية على الموبايل');
+            }
+
+            syncOpenBtn.addEventListener('click', openSyncModal);
+            syncStatusEl.addEventListener('click', () => { if (syncState === 'auth') openSyncModal(); });
+            syncSaveBtn.addEventListener('click', connectSync);
+            syncCancelBtn.addEventListener('click', closeSyncModal);
+            syncCloseBtn.addEventListener('click', closeSyncModal);
+            syncRestoreBtn.addEventListener('click', restoreFromSheet);
+            syncNowBtn.addEventListener('click', () => {
+                syncAuthFailed = false;
+                if (syncQueue.length === 0) {
+                    showToast('كل العمليات محفوظة في الشيت');
+                    return;
+                }
+                syncFlush();
+                closeSyncModal();
+            });
+            syncDisconnectBtn.addEventListener('click', disconnectSync);
+            syncModal.addEventListener('click', (e) => {
+                if (e.target === syncModal) closeSyncModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !syncModal.classList.contains('hidden')) closeSyncModal();
+            });
+
+            // إعادة المحاولة: عند فتح التطبيق، وعودة النت، وعند الرجوع للتطبيق، وكل دقيقة
+            window.addEventListener('online', () => syncFlush());
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') syncFlush();
+            });
+            window.addEventListener('offline', () => { if (syncConfigured()) setSyncState('offline'); });
+            setInterval(() => { syncFlush(); }, 60000);
+
             // تشغيل التطبيق
             loadTransactions();
+            loadSyncConfig();
             updateUI();
+            setSyncState(syncQueue.length > 0 ? (navigator.onLine === false ? 'offline' : 'sending') : 'saved');
+            syncFlush();
         })();
     </script>
     <script>
