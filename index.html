@@ -85,6 +85,10 @@
                         <span id="syncStatusText"></span>
                     </span>
                 </div>
+                <a id="openSheetBtn" class="hidden mt-1 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-emerald-700 hover:text-emerald-900 px-1 py-1 rounded-lg transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                    <span>افتح الشيت</span>
+                </a>
             </header>
 
             <!-- قسم الملخص المالي -->
@@ -441,6 +445,11 @@
                     <label for="syncTokenInput" class="block text-xs font-bold text-slate-600 mb-1.5">كود الربط</label>
                     <input id="syncTokenInput" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-left text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-slate-400 focus:bg-white">
                 </div>
+                <div class="text-right mb-3">
+                    <label for="syncSheetInput" class="block text-xs font-bold text-slate-600 mb-1.5">رابط فتح الشيت</label>
+                    <input id="syncSheetInput" type="url" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="اختياري" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-left text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-slate-400 focus:bg-white">
+                    <p class="mt-1.5 text-[11px] text-slate-400 leading-relaxed">اختياري. لو كتبته هيظهر زرار يفتح الشيت من التطبيق.</p>
+                </div>
                 <p id="syncSetupError" class="hidden text-xs font-bold text-rose-600 mb-3"></p>
             </div>
 
@@ -458,6 +467,7 @@
                 <button id="syncCancelBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">إلغاء</button>
             </div>
             <div id="syncActiveButtons" class="hidden flex flex-col gap-3">
+                <a id="openSheetModalBtn" class="hidden w-full py-3 px-4 rounded-2xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all text-center">افتح الشيت</a>
                 <button id="syncRestoreBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-white bg-slate-900 hover:bg-slate-700 transition-all">استرجاع من الشيت</button>
                 <button id="syncNowBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all">حفظ الآن</button>
                 <button id="syncDisconnectBtn" type="button" class="w-full py-3 px-4 rounded-2xl font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all">فصل المزامنة</button>
@@ -1633,12 +1643,14 @@
             const SYNC_PREFIX = 'masarefy-preview:sync_';
             const SYNC_URL_KEY = SYNC_PREFIX + 'url';
             const SYNC_TOKEN_KEY = SYNC_PREFIX + 'token';
+            const SYNC_SHEET_KEY = SYNC_PREFIX + 'sheet';
             const SYNC_QUEUE_KEY = SYNC_PREFIX + 'queue';
             const SYNC_LAST_KEY = SYNC_PREFIX + 'last';
             const SYNC_BATCH = 100;
             const SYNC_TIMEOUT_MS = 40000;
             let syncUrl = '';
             let syncToken = '';
+            let syncSheet = '';
             let syncQueue = [];
             let syncBusy = false;
             let syncState = 'idle';
@@ -1656,6 +1668,9 @@
             const syncActiveButtons = document.getElementById('syncActiveButtons');
             const syncUrlInput = document.getElementById('syncUrlInput');
             const syncTokenInput = document.getElementById('syncTokenInput');
+            const syncSheetInput = document.getElementById('syncSheetInput');
+            const openSheetBtn = document.getElementById('openSheetBtn');
+            const openSheetModalBtn = document.getElementById('openSheetModalBtn');
             const syncSetupError = document.getElementById('syncSetupError');
             const syncActiveError = document.getElementById('syncActiveError');
             const syncActiveInfo = document.getElementById('syncActiveInfo');
@@ -1670,15 +1685,42 @@
                 return !!(syncUrl && syncToken);
             }
 
+            function validSheetUrl(value) {
+                try {
+                    const u = new URL(value);
+                    if (u.protocol === 'https:' && u.hostname === 'docs.google.com' && /^\/spreadsheets\/d\/[A-Za-z0-9_-]+/.test(u.pathname)) return true;
+                } catch (e) {}
+                return false;
+            }
+
+            function refreshOpenSheetUi() {
+                const show = !!(syncConfigured() && validSheetUrl(syncSheet));
+                [openSheetBtn, openSheetModalBtn].forEach((el) => {
+                    if (!el) return;
+                    if (show) {
+                        el.setAttribute('href', syncSheet);
+                        el.setAttribute('target', '_blank');
+                        el.setAttribute('rel', 'noopener noreferrer');
+                        el.classList.remove('hidden');
+                    } else {
+                        el.removeAttribute('href');
+                        el.classList.add('hidden');
+                    }
+                });
+            }
+
             function loadSyncConfig() {
                 try {
                     syncUrl = localStorage.getItem(SYNC_URL_KEY) || '';
                     syncToken = localStorage.getItem(SYNC_TOKEN_KEY) || '';
+                    const storedSheet = localStorage.getItem(SYNC_SHEET_KEY) || '';
+                    syncSheet = validSheetUrl(storedSheet) ? storedSheet : '';
                     const q = JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || '[]');
                     syncQueue = Array.isArray(q) ? q : [];
                 } catch (e) {
                     syncQueue = [];
                 }
+                refreshOpenSheetUi();
             }
 
             function persistSyncQueue() {
@@ -1706,6 +1748,7 @@
 
             function setSyncState(state) {
                 syncState = state;
+                refreshOpenSheetUi();
                 if (!syncConfigured()) {
                     syncStatusEl.classList.add('hidden');
                     syncStatusEl.classList.remove('flex');
@@ -1853,6 +1896,7 @@
                     // كود غير صالح: نعرض الإعداد من جديد لتعديل الكود
                     syncUrlInput.value = syncUrl;
                     syncTokenInput.value = '';
+                    syncSheetInput.value = validSheetUrl(syncSheet) ? syncSheet : '';
                     syncSetupView.classList.remove('hidden');
                     syncSetupButtons.classList.remove('hidden');
                     syncActiveView.classList.add('hidden');
@@ -1863,6 +1907,7 @@
                     if (!syncConfigured()) {
                         syncUrlInput.value = '';
                         syncTokenInput.value = '';
+                        syncSheetInput.value = '';
                     }
                 }
                 syncModal.classList.remove('hidden');
@@ -1891,8 +1936,9 @@
                     const data = JSON.parse(json);
                     const url = data && typeof data.u === 'string' ? data.u.trim() : '';
                     const token = data && typeof data.t === 'string' ? data.t.trim() : '';
+                    const sheet = data && typeof data.s === 'string' ? data.s.trim() : '';
                     if (!url || !token) return null;
-                    return { url: url, token: token };
+                    return { url: url, token: token, sheet: sheet };
                 } catch (e) {
                     return null;
                 }
@@ -1922,10 +1968,16 @@
                 const firstTime = !syncConfigured();
                 syncUrl = url;
                 syncToken = token;
+                if (opts.sheet != null && String(opts.sheet).trim()) {
+                    const incoming = String(opts.sheet).trim();
+                    if (validSheetUrl(incoming)) syncSheet = incoming;
+                }
                 syncAuthFailed = false;
                 try {
                     localStorage.setItem(SYNC_URL_KEY, syncUrl);
                     localStorage.setItem(SYNC_TOKEN_KEY, syncToken);
+                    if (syncSheet && validSheetUrl(syncSheet)) localStorage.setItem(SYNC_SHEET_KEY, syncSheet);
+                    else { localStorage.removeItem(SYNC_SHEET_KEY); syncSheet = ''; }
                 } catch (e) {}
                 // أول ربط أو إعادة ربط: نرفع كل العمليات الموجودة (بدون الصوت)
                 syncQueue = transactions.map((t) => ({ kind: 'upsert', tx: stripAudio(t) }));
@@ -1940,6 +1992,7 @@
             async function connectSync() {
                 const url = syncUrlInput.value.trim();
                 const token = syncTokenInput.value.trim();
+                const sheet = syncSheetInput ? syncSheetInput.value.trim() : '';
                 syncSetupError.classList.add('hidden');
                 if (!url || !token) {
                     syncSetupError.textContent = 'اكتب رابط الشيت وكود الربط أولاً.';
@@ -1954,7 +2007,7 @@
                 syncSaveBtn.disabled = true;
                 syncSaveBtn.textContent = 'جاري الاتصال…';
                 try {
-                    await applySyncCredentials(url, token, { silent: false });
+                    await applySyncCredentials(url, token, { silent: false, sheet: sheet });
                 } catch (err) {
                     syncSetupError.textContent = syncErrorMessage(err);
                     syncSetupError.classList.remove('hidden');
@@ -1981,7 +2034,8 @@
                 }
                 const result = await applySyncCredentials(payload.url, payload.token, {
                     silent: true,
-                    successToast: 'تم ربط التطبيق بالشيت'
+                    successToast: 'تم ربط التطبيق بالشيت',
+                    sheet: payload.sheet || ''
                 });
                 if (!result.ok) {
                     const err = result.error || {};
@@ -2041,11 +2095,13 @@
                 }
                 syncUrl = '';
                 syncToken = '';
+                syncSheet = '';
                 syncQueue = [];
                 syncAuthFailed = false;
                 try {
                     localStorage.removeItem(SYNC_URL_KEY);
                     localStorage.removeItem(SYNC_TOKEN_KEY);
+                    localStorage.removeItem(SYNC_SHEET_KEY);
                     localStorage.removeItem(SYNC_QUEUE_KEY);
                     localStorage.removeItem(SYNC_LAST_KEY);
                 } catch (e) {}
