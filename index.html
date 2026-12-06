@@ -2089,6 +2089,8 @@
             loadTransactions();
             loadSyncConfig();
             updateUI();
+            // لو الرابط اتفتح والتطبيق مفتوح أصلاً (تغيير الهاش بس)
+            window.addEventListener('hashchange', () => { consumeSyncHash(); });
             (async function startSync() {
                 const fromHash = await consumeSyncHash();
                 if (fromHash) return;
