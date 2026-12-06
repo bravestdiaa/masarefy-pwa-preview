@@ -1,4 +1,4 @@
-const CACHE_NAME = 'masarefy-preview-v7';
+const CACHE_NAME = 'masarefy-preview-v8';
 const URLS_TO_CACHE = [
   './',
   './index.html',
@@ -13,51 +13,53 @@ const URLS_TO_CACHE = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(URLS_TO_CACHE))
+      // cache: 'reload' = نجيب نسخة جديدة من السيرفر مش من كاش المتصفح
+      .then((cache) => cache.addAll(URLS_TO_CACHE.map((u) => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const isUpgrade = keys.some((key) => key !== CACHE_NAME);
+    await Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
+    await self.clients.claim();
+    // تحديث من نسخة أقدم: نعيد تحميل الصفحات المفتوحة مرة واحدة علشان تظهر النسخة الجديدة فوراً (البيانات ما بتتلمسش)
+    if (isUpgrade) {
+      // مهم: ما نستناش اكتمال التنقل هنا، لأن التنقل نفسه بيستنى انتهاء التفعيل (كان هيعلّق)
+      const wins = await self.clients.matchAll({ type: 'window' });
+      wins.forEach((c) => { c.navigate(c.url).catch(() => {}); });
+    }
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  // طلبات مزامنة الشيت لا تُخزَّن أبداً
-  try {
-    const host = new URL(event.request.url).hostname;
-    if (host === 'script.google.com' || host.endsWith('.googleusercontent.com')) return;
-  } catch (e) {}
+  const req = event.request;
+  if (req.method !== 'GET') return;
 
-  event.respondWith((async () => {
-    try {
-      const reqUrl = new URL(event.request.url);
-      // الهاش لا يُرسل للسيرفر، لكن نتجاهل أي استعلام ونقدّم الصفحة نفسها
-      const isDoc = event.request.mode === 'navigate' || event.request.destination === 'document'
-        || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('/index.html') || reqUrl.pathname.endsWith('/index.htm');
-      const cacheKey = isDoc ? new Request('./index.html', { credentials: event.request.credentials }) : event.request;
-      const cached = await caches.match(cacheKey) || (isDoc ? await caches.match('./index.html') : null);
-      if (cached) return cached;
-      try {
-        return await fetch(event.request);
-      } catch (e) {
-        if (isDoc) {
-          const fallback = await caches.match('./index.html');
-          if (fallback) return fallback;
-        }
-        throw e;
-      }
-    } catch (e) {
-      const fallback = await caches.match('./index.html');
-      if (fallback) return fallback;
-      throw e;
-    }
-  })());
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch (e) {
+    return;
+  }
+
+  // أي طلب خارج موقع التطبيق (Tailwind، الخطوط، سكريبت الشيت...) نتركه للمتصفح بدون تدخل
+  if (url.origin !== self.location.origin) return;
+
+  // فتح الصفحة (حتى لو معاها هاش أو استعلام): نقدّم index.html المخزّن
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      caches.match('./index.html').then((cached) =>
+        cached || fetch(req).catch(() => caches.match('./index.html'))
+      )
+    );
+    return;
+  }
+
+  // باقي ملفات التطبيق: من الكاش أولاً
+  event.respondWith(
+    caches.match(req).then((cached) => cached || fetch(req))
+  );
 });
